@@ -4,6 +4,10 @@ Small, tested LLM systems built in the open, with climate, materials and chemist
 
 Status: **active** · Area: `lab` · Part of the [`nghiep-pham-ecosys`](https://github.com/nghiep-pham-ecosys) workspace.
 
+Eleven small projects, one at a time: search, RAG that can refuse, graphs, MCP, memory, agent teams, durable workflows,
+evaluation, safety and routing. Each one ships with a baseline, a measured result and a lesson. The list and the order
+are in [`projects/`](projects/README.md). The repo is new: the frame is here, no project is built yet.
+
 ## Quick start
 
 ```sh
@@ -18,6 +22,12 @@ just ci        # unit tests, workflow lint and secret scan, the same as CI
 | `project.yaml` | project card: name, area, status, stack, highlights, links, visibility |
 | `CLAUDE.md` | agent notes; the workspace rules in `ecosys` apply |
 | `.github/workflows/` | `ci` (jobs `test`, `gitleaks`, `actionlint`, aggregate `ci-result`) and `pr-title` |
+| `projects/` | one folder per project, in build order; `_template/` is the start of each one |
+| `core/` | code that two or more projects share |
+| `checks/` | repo checks that CI runs |
+| `data/` | small open data files and their manifest |
+| `infra/` | local services as Docker Compose files |
+| `docs/adr/` | decisions made while building |
 | `tests/` | unit tests (`unittest`, stdlib only) |
 | `.copier-answers.yml` | answers for `copier update` from `tmpl-project`; do not edit by hand |
 
