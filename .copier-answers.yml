@@ -1,0 +1,13 @@
+# Changes here will be overwritten by Copier. Do not edit by hand; run `copier update`.
+_commit: v0.1.0
+_src_path: gh:nghiep-pham-ecosys/tmpl-project
+area: lab
+content_licence: true
+copyright_holder: Nghiep Pham
+copyright_year: 2026
+description: Small, tested LLM systems built in the open, with climate, materials
+    and chemistry data.
+project_name: ai-engineering-lab
+python: true
+status: active
+visibility: public
