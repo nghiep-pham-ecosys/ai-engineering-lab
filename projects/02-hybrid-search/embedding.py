@@ -66,10 +66,11 @@ class Embedder:
     def load(cls) -> "Embedder":
         """The pinned model. The bytes that were checked are the bytes that run."""
         package_versions()
-        tokenizers.set_max_threads(row_b.THREADS)
+        tokenizers.set_max_threads(1)  # its threads would come on top of those of the model
         options = onnxruntime.SessionOptions()
         options.intra_op_num_threads = row_b.THREADS
         options.inter_op_num_threads = 1
+        options.add_session_config_entry("session.force_spinning_stop", "1")  # no busy waiting between two calls
         session = onnxruntime.InferenceSession(_read("onnx/model.onnx"), options, providers=["CPUExecutionProvider"])
         return cls(session, tokenizers.Tokenizer.from_str(_read("tokenizer.json").decode("utf-8")))
 
