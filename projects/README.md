@@ -7,7 +7,7 @@ Build order: 2, 4, 3, 6, 1, 7, 8, 5, 9, 10, 11. Nothing is built yet.
 
 | # | Project | Main number at the ship gate |
 |---|---|---|
-| 2 | Hybrid search (BM25, vectors, reranker) | recall@k and nDCG against a BM25-only baseline |
+| 2 | [Hybrid search](02-hybrid-search/) (BM25, vectors, reranker): planned, gate G1 | recall@k and nDCG against a BM25-only baseline |
 | 4 | Self-correcting RAG that refuses without evidence | correct-refusal rate, faithfulness |
 | 3 | GraphRAG on material, process and property | multi-hop accuracy against project 2 |
 | 6 | Hand-written MCP server and client, read-only | tool-call contract tests |
