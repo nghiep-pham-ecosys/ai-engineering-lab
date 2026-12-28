@@ -1,6 +1,6 @@
 # ADR 0002: CLIMATE-FEVER sentences, two small models and a CPU for project 2
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-28)
 - **Date:** 2026-12-28
 
 ## Context

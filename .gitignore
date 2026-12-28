@@ -19,3 +19,6 @@ node_modules/
 
 # Datasets fetched at run time (data/README.md)
 data/downloads/
+
+# Models and vectors that a project makes or fetches at run time
+projects/*/local/

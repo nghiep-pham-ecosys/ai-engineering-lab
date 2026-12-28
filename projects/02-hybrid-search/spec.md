@@ -213,7 +213,7 @@ pairs is a person's time and is not in them.
 
 ## Changes
 
-All were written before any vector, fusion or reranker result existed. No threshold, set or metric changed.
+Each line down to "decided before the first run" was written before any vector, fusion or reranker result existed. No threshold, set or metric changed.
 
 - **2026-12-28, made exact:** the plan did not say which of the sorted means is a percentile. It is now positions 250 and
   9,749 of 10,000, counted from 0, without interpolation.
@@ -240,3 +240,13 @@ All were written before any vector, fusion or reranker result existed. No thresh
   an nDCG@5 of 0.744, not 0.743. The new value is exact: the mean over all 120 orders of each claim.
 - **2026-12-28, corrected:** the two intervals of the baseline in [the table](#the-frozen-baseline) now come from `score.py`,
   with the percentile rule above. They were 0.409 to 0.496 and 0.307 to 0.375. The scores did not change.
+- **2026-12-28, decided before the first run (build issue 3):** the plan did not settle these points of rows B and C. The
+  settings are in [`row_b.py`](row_b.py) and [`row_c.py`](row_c.py).
+  - *Text of a sentence:* the title, a full stop, then the sentence, as in row A. So A and B read the same text.
+  - *Text of a claim:* unchanged, after the query prefix of the model's page. The CO2 rule is part of BM25 only. The page
+    says that the prefix is optional in version 1.5 and recommends it for short queries. We use it and do not try without.
+  - *Batches:* 32 sentences at a time. A claim goes alone, so its vector does not depend on other claims.
+  - *Fusion:* each list adds `1 / (constant + rank)`, with ranks from 1 and equal weights. A sentence that is missing from a
+    list gets nothing from it. 50 results are read from each list and 50 are written. Equal scores go by sentence id.
+  - *How the constant is chosen:* the higher recall@10 of row C on the tuning set. If both are equal to 3 decimals, the
+    default 60 stays. Build issue 4 does not choose it again. The two values are the whole grid.
