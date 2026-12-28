@@ -19,7 +19,8 @@ python3 -m pip install --require-hashes -r projects/02-hybrid-search/requirement
 just ci        # unit tests, workflow lint and secret scan, the same as CI
 ```
 
-The tests need the two packages: PyYAML for the data manifest, and the pinned stemmer of project 2.
+The tests need these packages: PyYAML for the data manifest, and the pinned packages of project 2. They need no model, dataset
+or database.
 
 ## Layout
 
@@ -34,7 +35,7 @@ The tests need the two packages: PyYAML for the data manifest, and the pinned st
 | `data/` | small open data files and their manifest |
 | `infra/` | local services as Docker Compose files |
 | `docs/adr/` | decisions made while building |
-| `tests/` | unit tests (`unittest`; PyYAML for the data manifest, the stemmer for project 2) |
+| `tests/` | unit tests (`unittest`; PyYAML for the data manifest, the packages of project 2) |
 | `.copier-answers.yml` | answers for `copier update` from `tmpl-project`; do not edit by hand |
 
 ## Contributing

@@ -127,6 +127,43 @@ chosen again.
 Careful set-up alone gave 0.068. A comparison with the untuned BM25 would have credited that to the vectors. Tuned scores
 are a little too high on the set they were tuned on, so expect less on the final set.
 
+### The frozen vectors and fusion
+
+Frozen on 2026-12-28 in build issue 3. Only the constant was chosen on the tuning set. The rest comes from the page and the
+config files of the model, or was written down before the first run (see [Changes](#changes)).
+
+| Part | Value |
+|---|---|
+| Model | `BAAI/bge-small-en-v1.5`, revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, file `onnx/model.onnx` |
+| Text of a sentence | article title, a full stop, then the sentence, without a prefix |
+| Text of a claim | `Represent this sentence for searching relevant passages:`, a space, then the claim |
+| Longest input | 512 tokens with the prefix and 2 special tokens; the rest is cut |
+| Vector | last layer, first token, scaled to length 1; 384 numbers of 32 bits |
+| Search | inner product with every sentence, top 50; ties by sentence id |
+| Fusion | `1 / (10 + rank)` from each of the two lists of 50, added up; ranks from 1; ties by sentence id |
+
+No text was cut: the longest sentence with its title has 478 tokens.
+
+| 347 tuning claims | recall@10 | nDCG@10 | Gain in recall@10 over A | Gain in nDCG@10 over A |
+|---|---|---|---|---|
+| A: BM25 | 0.452 (0.410 to 0.495) | 0.340 (0.306 to 0.375) | | |
+| B: vectors | 0.490 (0.448 to 0.532) | 0.375 (0.340 to 0.411) | +0.037 (-0.007 to +0.080) | +0.035 (+0.001 to +0.068) |
+| C, constant 10: **frozen** | 0.547 (0.504 to 0.589) | 0.424 (0.388 to 0.459) | +0.094 (+0.064 to +0.126) | +0.083 (+0.061 to +0.105) |
+| C, constant 60 | 0.538 (0.495 to 0.580) | 0.417 (0.382 to 0.453) | +0.086 (+0.052 to +0.119) | +0.077 (+0.052 to +0.101) |
+
+In brackets: 95% intervals from `score.py`. These are all the values that were tried.
+
+- **Vectors alone do not clearly beat BM25.** The interval of the gain in recall@10 includes 0.
+- **Fusion helps on this set,** with either constant. Row C gains 0.057 recall@10 over row B (0.028 to 0.086).
+- **The two constants differ by 0.009,** which is little. 10 was taken because the rule says so, not because it is proven better.
+- **This decides nothing yet.** The threshold is for row D on the final set. Row C was chosen on the set it is scored on, so
+  expect less there.
+- **The labels may favour vectors** (see [Risks](#risks)). In the top 10, 19.6% of the sentences of rows A and B have a label,
+  and 23.5% in row C. The guard for this runs in build issue 5.
+- **What the reranker can reach:** row C has a recall of 0.777 in its first 50 results. BM25 has 0.683 and the vectors 0.735.
+
+The numbers of the last two points come from a throwaway script on the same run files.
+
 ### Ablation
 
 Each row runs on the final set in the same single run. Only D against A decides. The other rows get intervals and no
@@ -166,11 +203,16 @@ jobs ran. Speeds are ranges over repeated runs.
 |---|---|---|
 | BM25 pilot | 1.8 ms per claim, peak 135 MB (whole pilot process) | seconds |
 | Embedding, `bge-small-en-v1.5`, batches of 32 | 400 sentences: 57 to 71 per second, peak 516 MB | 5,240 sentences: about 1.5 min |
+| Row B, first run: embed 5,240 sentences in batches of 8, then search 498 claims | 68 and 78 s, peak 741 MB | |
+| Row B, same run in batches of 32 | 127 s, peak 1,703 MB: over the limit | not used |
+| Row B with saved vectors: 498 claims | 6.4 to 8.7 s, peak 456 MB | |
+| Row C: join the two run files | 0.14 s, peak 32 MB | |
+| pgvector check: load 5,240 vectors, search 498 claims in both | 10 to 13 s, peak 498 MB; Postgres container peak 136 MB with file cache | |
 | Reranking, `ms-marco-MiniLM-L6-v2`, batches of 10 | 1,000 pairs: 95 to 115 per second, peak 412 MB | 50 pairs per claim: about 0.5 s; row D on the final set: 8 to 9 min; row E the same again |
 | Reranking, batches of 50 | 1,000 pairs: 56 to 77 per second, peak 1.8 to 2.8 GB | not used: slower and too large |
 
 The models run one after the other. We expect a peak under 0.7 GB, and about 1.1 GB if everything is loaded together. The
-vectors take 8 MB. Postgres was not measured: issue 3 measures it before it is kept.
+vectors take 8 MB, and 9 MB as a table in Postgres. The rows for B, C and pgvector are whole commands, measured in build issue 3.
 
 ## Risks
 
@@ -213,7 +255,7 @@ pairs is a person's time and is not in them.
 
 ## Changes
 
-All were written before any vector, fusion or reranker result existed. No threshold, set or metric changed.
+Each line down to "decided before the first run" was written before any vector, fusion or reranker result existed. No threshold, set or metric changed.
 
 - **2026-12-28, made exact:** the plan did not say which of the sorted means is a percentile. It is now positions 250 and
   9,749 of 10,000, counted from 0, without interpolation.
@@ -240,3 +282,20 @@ All were written before any vector, fusion or reranker result existed. No thresh
   an nDCG@5 of 0.744, not 0.743. The new value is exact: the mean over all 120 orders of each claim.
 - **2026-12-28, corrected:** the two intervals of the baseline in [the table](#the-frozen-baseline) now come from `score.py`,
   with the percentile rule above. They were 0.409 to 0.496 and 0.307 to 0.375. The scores did not change.
+- **2026-12-28, decided before the first run (build issue 3):** the plan did not settle these points of rows B and C. The
+  settings are in [`row_b.py`](row_b.py) and [`row_c.py`](row_c.py).
+  - *Text of a sentence:* the title, a full stop, then the sentence, as in row A. So A and B read the same text.
+  - *Text of a claim:* unchanged, after the query prefix of the model's page. The CO2 rule is part of BM25 only. The page
+    says that the prefix is optional in version 1.5 and recommends it for short queries. We use it and do not try without.
+  - *Batches:* 32 sentences at a time (changed to 8, see below). A claim goes alone, so its vector does not depend on other claims.
+  - *Fusion:* each list adds `1 / (constant + rank)`, with ranks from 1 and equal weights. A sentence that is missing from a
+    list gets nothing from it. 50 results are read from each list and 50 are written. Equal scores go by sentence id.
+  - *How the constant is chosen:* the higher recall@10 of row C on the tuning set. If both are equal to 3 decimals, the
+    default 60 stays. Build issue 4 does not choose it again. The two values are the whole grid.
+- **2026-12-28, after the first run (build issue 3):**
+  - *Batches of 8, not 32.* Batches of 32 peaked at 1.7 GB, above the limit of 1.5 GB in the acceptance criteria. The 516 MB
+    of the plan came from 400 sentences. Batches of 8, 16 and 32 give the same vectors, bit for bit, on this machine.
+  - *Constant 10.* It follows from the rule above. The scores of both constants are in
+    [the table](#the-frozen-vectors-and-fusion).
+  - *pgvector:* the same top 10 in the same order as the exact scan for all 498 tuning claims. There was no tie to explain:
+    the smallest step between two neighbours in the exact top 11 is 2.6e-06. Postgres 18.7 with pgvector 0.8.7, no index.

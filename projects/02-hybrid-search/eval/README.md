@@ -190,4 +190,5 @@ issue 2 repeated its numbers on the same day with [`bm25.py`](../bm25.py). One w
 At 50 results, BM25 still misses 32% of the known evidence. The vector list has to bring that part, because a reranker
 can only reorder what it gets.
 
-The embedding model and the reranker were run for speed and memory only. Their outputs were thrown away.
+In the pilot, the embedding model and the reranker were run for speed and memory only. Their outputs were thrown away. The first
+scores with vectors are from build issue 3 ([`spec.md`](../spec.md#the-frozen-vectors-and-fusion)).

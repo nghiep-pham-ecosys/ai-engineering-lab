@@ -1,1 +1,6 @@
 snowballstemmer==3.2.1  # row A: the stems of the frozen baseline (row_a.py)
+numpy==2.5.5  # row B: the exact scan over the vectors
+onnxruntime==1.32.0  # row B: runs the embedding model on the CPU
+tokenizers==1.0.1  # row B: turns text into the tokens of the model
+pyyaml==6.0.1  # not used here: huggingface-hub, a dependency of tokenizers, needs it; the version of the manifest check
+psycopg[binary]==3.3.11  # the Postgres driver, for the pgvector parity check
