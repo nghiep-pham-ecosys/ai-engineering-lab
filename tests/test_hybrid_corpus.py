@@ -14,6 +14,7 @@ from unittest import mock
 from data import climate_fever
 
 corpus = importlib.import_module("projects.02-hybrid-search.corpus")
+sources = importlib.import_module("projects.02-hybrid-search.sources")
 README = (Path(corpus.__file__).parent / "eval/README.md").read_text(encoding="utf-8")
 
 
@@ -151,6 +152,7 @@ class ProblemsTest(unittest.TestCase):
         out = io.StringIO()
         with (
             mock.patch.object(climate_fever, "read", return_value=content),
+            mock.patch.object(sources, "rows", return_value={(corpus.SOURCE, hashlib.sha256(content).hexdigest())}),
             mock.patch.object(corpus, "read_tasks", return_value=self.tasks),
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(out),

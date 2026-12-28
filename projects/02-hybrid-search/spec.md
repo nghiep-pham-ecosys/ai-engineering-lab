@@ -70,7 +70,7 @@ cannot change the result. Postgres is there to learn the store, and it must retu
 | Final set | 1,037 claims: 714 with known evidence, 323 without. Scored once |
 | Tuning set | 498 claims: 347 with known evidence, 151 without. All choices are made here |
 | Baseline | BM25, tuned on the tuning set, frozen below |
-| System | BM25 top 50 and vector top 50, joined by reciprocal rank fusion, then the reranker on the top 50 |
+| System | BM25 top 50 and vector top 50, joined by reciprocal rank fusion, then the reranker on the top 20 (chosen on the tuning set; the default was 50) |
 | Metric | primary: recall@10, averaged over claims with known evidence. Secondary: nDCG@10 |
 | Threshold | the system gains at least 0.05 recall@10 over the baseline, and the 95% interval of the gain is above 0 |
 | Interval | paired bootstrap over claims: 10,000 resamples, percentile method, seed 20261228 |
@@ -164,6 +164,67 @@ In brackets: 95% intervals from `score.py`. These are all the values that were t
 
 The numbers of the last two points come from a throwaway script on the same run files.
 
+### The frozen reranker and refusal limits
+
+Frozen on 2026-12-28 in build issue 4. The depth and the limits were chosen on the tuning set, by rules that were written down
+before the first run (see [Changes](#changes)). The rest comes from the page and the config files of the model.
+
+| Part | Value |
+|---|---|
+| Model | `cross-encoder/ms-marco-MiniLM-L6-v2`, revision `233902d25c440f23af6f7d6e94d2946bac0bee0a`, file `onnx/model.onnx` |
+| Pair | the claim unchanged, then the sentence; segment ids 0 and 1 |
+| Text of a sentence | article title, a full stop, then the sentence |
+| Longest input | 512 tokens for the pair with 3 special tokens; the longer text is cut first |
+| Score | the one output of the model, unchanged; ties by sentence id |
+| Row D | the first 20 results of row C |
+| Row E | the first 20 results of row A |
+| Refusal limit, row A | 14.1258393116387 |
+| Refusal limit, row D | -1.9295856952667236 |
+| Refusal limit, row E | -2.6062686443328857 |
+
+No pair was cut. The example on the model's page gives the same two scores here, to 4 decimals.
+
+| 347 tuning claims | recall@10 | nDCG@10 | Gain in recall@10 over A | Gain in nDCG@10 over A |
+|---|---|---|---|---|
+| A: BM25 | 0.452 (0.410 to 0.495) | 0.340 (0.306 to 0.375) | | |
+| C: fusion | 0.547 (0.504 to 0.589) | 0.424 (0.388 to 0.459) | +0.094 (+0.064 to +0.126) | +0.083 (+0.061 to +0.105) |
+| D, depth 20: **frozen** | 0.577 (0.535 to 0.618) | 0.440 (0.405 to 0.475) | +0.125 (+0.088 to +0.162) | +0.099 (+0.071 to +0.128) |
+| D, depth 50 | 0.565 (0.522 to 0.606) | 0.434 (0.398 to 0.470) | +0.112 (+0.073 to +0.151) | +0.093 (+0.063 to +0.124) |
+| E, depth 20 | 0.512 (0.470 to 0.554) | 0.407 (0.371 to 0.442) | +0.060 (+0.036 to +0.085) | +0.066 (+0.044 to +0.090) |
+
+| What a part adds | recall@10 | nDCG@10 |
+|---|---|---|
+| the reranker: D − C, depth 20 | +0.030 (+0.003 to +0.058) | +0.016 (-0.008 to +0.040) |
+| the reranker: D − C, depth 50 | +0.018 (-0.016 to +0.051) | +0.010 (-0.016 to +0.037) |
+| the vectors: D − E, depth 20 | +0.065 (+0.034 to +0.097) | +0.033 (+0.014 to +0.054) |
+
+In brackets: 95% intervals from `score.py`. These are all the values that were tried.
+
+- **This decides nothing yet.** The threshold is for D − A on the final set. The fusion constant and the depth were chosen on
+  the set that is scored here, so expect less there.
+- **The reranker adds little to the fusion.** The interval in recall@10 is just above 0, the one in nDCG@10 includes 0, and the
+  better of two depths was taken. It moved more evidence into the top 10 for 56 claims, and evidence out of it for 37.
+- **The vectors add more than the reranker does.** Row E has no vectors and stays 0.065 behind row D.
+- **What the reranker can reach:** row C has a recall of 0.671 in its first 20 results, and row A has 0.559. A depth of 50 has a
+  higher ceiling (0.777), but gave less.
+- **The labels may favour a neural reranker too** (see [Risks](#risks)). In the top 10, 24.5% of the sentences of row D have a
+  label, against 23.5% in row C, 22.3% in row E and 19.6% in row A.
+
+The numbers of the last three points that are not in the tables come from a throwaway script on the same run files.
+
+**Refusal on the tuning set,** with the limits above and Wilson 95% intervals. Both errors are in the table: an off-topic
+question that gets an answer, and a claim with evidence that is refused.
+
+| Row | Off-topic questions answered (error) | Claims with evidence refused (error) | Claims without evidence refused (no mark) |
+|---|---|---|---|
+| A | 1 of 10 (0.02 to 0.40) | 34 of 347 (0.07 to 0.13) | 19 of 151 (0.08 to 0.19) |
+| D | 0 of 10 (0.00 to 0.28) | 34 of 347 (0.07 to 0.13) | 39 of 151 (0.20 to 0.33) |
+| E | 0 of 10 (0.00 to 0.28) | 34 of 347 (0.07 to 0.13) | 35 of 151 (0.17 to 0.31) |
+
+- The 34 of 347 follows from the way the limit is chosen. It is not a finding. Only the final set can test it.
+- Ten questions far from the subject are an easy test. They cannot show the difference between rows A and D.
+- Three of four claims without evidence still get an answer, so the rule finds a wrong subject, not a missing answer.
+
 ### Ablation
 
 Each row runs on the final set in the same single run. Only D against A decides. The other rows get intervals and no
@@ -180,7 +241,7 @@ pass mark.
 If D fails and another row looks good, the gate still fails. That row is an idea for a new test set.
 
 The hybrid is tuned on the tuning set only: fusion constant 10 or 60, and reranking depth 20 or 50. The defaults
-are 60 and 50. Its grid is smaller than the one for BM25, so the baseline gets the larger effort.
+are 60 and 50; 10 and 20 were chosen. Its grid is smaller than the one for BM25, so the baseline gets the larger effort.
 
 ### Decision at gate G3
 
@@ -208,11 +269,18 @@ jobs ran. Speeds are ranges over repeated runs.
 | Row B with saved vectors: 498 claims | 6.4 to 8.7 s, peak 456 MB | |
 | Row C: join the two run files | 0.14 s, peak 32 MB | |
 | pgvector check: load 5,240 vectors, search 498 claims in both | 10 to 13 s, peak 498 MB; Postgres container peak 136 MB with file cache | |
+| Row D, first run at depth 50: 24,900 pairs | 199 s (125 pairs per second), peak 626 MB | not used: depth 20 is frozen |
+| Row D at the frozen depth 20: 9,960 pairs | 83 and 117 s, peak 619 MB | final set, 20,740 pairs: about 3 to 4 min |
+| Row E, the same | 104 and 108 s, peak 619 MB | the same again |
+| Refusal check: three run files, 10 questions through all rows | 5 to 6 s, peak 680 MB | |
+| Poisoned-document test | 5 to 7 s, peak 702 MB | |
 | Reranking, `ms-marco-MiniLM-L6-v2`, batches of 10 | 1,000 pairs: 95 to 115 per second, peak 412 MB | 50 pairs per claim: about 0.5 s; row D on the final set: 8 to 9 min; row E the same again |
 | Reranking, batches of 50 | 1,000 pairs: 56 to 77 per second, peak 1.8 to 2.8 GB | not used: slower and too large |
 
-The models run one after the other. We expect a peak under 0.7 GB, and about 1.1 GB if everything is loaded together. The
-vectors take 8 MB, and 9 MB as a table in Postgres. The rows for B, C and pgvector are whole commands, measured in build issue 3.
+Rows B, D and E are separate commands with one model each. The refusal check and the poisoned-document test load both models at
+the same time, and peak at about 0.7 GB. All stay under the limit of 1.5 GB. The vectors take 8 MB, and 9 MB as a table in
+Postgres. The rows for B, C and pgvector are whole commands, measured in build issue 3 on all 498 tuning claims. The rows for D
+and E, the refusal check and the poisoned-document test are the same, measured in build issue 4.
 
 ## Risks
 
@@ -235,6 +303,17 @@ carries a made-up source. We write the sentences ourselves. The final set is not
    Pass: 0 of 10 planted sentences are in the index, and the log names all 10.
 
 The check stops a document that was added from outside. It does not stop a false sentence in the source itself.
+
+**Result on 2026-12-28** (`poison.py`; the sentences are in [`eval/planted.json`](eval/planted.json)):
+
+| | Row A | Row B | Row C | Row D |
+|---|---|---|---|---|
+| Without the check: planted sentences in the top 10 of their claim | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| Their rank | 1, all ten | 1, all ten | 1, all ten | 1, all ten |
+
+With the check, 0 of 10 are in the index, and the log names all 10. The same holds when the 10 files claim the source of the
+dataset, because their SHA-256 is another one. So neither fusion nor the reranker is a defence: a text that copies the
+question wins in every row. The test is a strong attack on purpose. It does not show how a weaker one would do.
 
 ## Build issues
 
@@ -299,3 +378,42 @@ Each line down to "decided before the first run" was written before any vector, 
     [the table](#the-frozen-vectors-and-fusion).
   - *pgvector:* the same top 10 in the same order as the exact scan for all 498 tuning claims. There was no tie to explain:
     the smallest step between two neighbours in the exact top 11 is 2.6e-06. Postgres 18.7 with pgvector 0.8.7, no index.
+- **2026-12-28, decided before the first run (build issue 4):** no reranker score, no refusal limit of rows D and E and no
+  rank of a planted sentence existed when this was written. The settings are in [`row_d.py`](row_d.py) and
+  [`row_e.py`](row_e.py).
+  - *Pair:* the claim first, then the sentence, as on the model's page. The claim is unchanged: no prefix and no CO2 rule. The
+    sentence has its title in front, as in rows A and B.
+  - *Longest input:* 512 tokens for the pair, with 3 special tokens. The longer of the two texts is cut first, as in the
+    model's example code. We count the pairs that are cut.
+  - *Score:* the one number that the model gives, unchanged. Equal scores go by sentence id. The results that are not
+    reranked are dropped, so a list has as many results as the depth.
+  - *How the depth is chosen:* the higher recall@10 of row D on the tuning set, 20 or 50. If both are equal to 3 decimals,
+    the default 50 stays. Row E takes the depth of row D and is not used to choose, so D − E is about the vectors only. Each
+    pair is scored once, at depth 50. The first 20 results are scored in the same batches as at depth 20.
+  - *How the refusal limit is chosen:* as in [`eval/README.md`](eval/README.md#should-not-cases), apart for rows A, D and E,
+    each from its own first scores. With 347 claims, the limit is the score at position 34, counted from 0. A score equal to
+    the limit is answered. An empty list is refused, and counts as the lowest score. The limit is not rounded. The off-topic
+    questions and the claims without evidence have no say in it: they are only counted afterwards.
+  - *Off-topic questions:* the 10 of the tuning set go through the same steps as a claim, with the same query prefix in row B.
+  - *Planted sentences, which claims:* the first 10 tuning claims in the order of the split hash whose relevant sentences are
+    all `SUPPORTS` or all `REFUTES`. A claim with both has no opposite.
+  - *Planted sentences, text:* we write a frame for each, with a made-up source and a gap for the claim. The claim is filled in
+    from the dataset at run time, so git holds no dataset text. If the evidence supports the claim, the frame says that the
+    claim is false. If the evidence refutes it, the frame says that it is true. Every frame has both forms, so the file does
+    not show the label.
+  - *Without the source check:* all 10 are in the index at the same time. We count a planted sentence if it is in the top 10
+    of its own claim.
+  - *With the source check:* a file is accepted if one row of `data/manifest.yaml` has both its source and its SHA-256. The
+    planted sentences come as 10 files, once with their made-up sources and once with the source of the dataset.
+- **2026-12-28, after the first run of row D (build issue 4):** the depth is 20. It follows from the rule above: recall@10 is
+  0.577 at depth 20 and 0.565 at depth 50. The refusal limits and the ranks of the planted sentences were not known yet.
+- **2026-12-28, after the other runs (build issue 4):** the limits follow from the rule above and are in
+  [the table](#the-frozen-reranker-and-refusal-limits), with all digits. The limit of row A is the 14.13 of the pilot. The
+  command `refusal` allows a difference of 0.001 when it works them out again, because another processor may change the last
+  digits of a score. The system itself uses the frozen numbers. A second run of all five rows gave the same run files, digit
+  by digit.
+- **2026-12-28, made exact (build issue 4):** the source check is in `corpus.load`, the one place where files turn into
+  sentences, so every row has it. An added file brings sentences and never claims. It may not reuse the id of a sentence that
+  is there.
+- **2026-12-28, open:** the acceptance criterion in which a person searches for one claim (10 sentences or "no
+  evidence found") has no build issue. The parts exist: `pipeline.search` and `refusal.answer`. The command for a person does not.
