@@ -238,8 +238,10 @@ class IndexTest(unittest.TestCase):
         random = np.random.default_rng(1)
         same, query = unit(*random.normal(size=384)), unit(*random.normal(size=384))
         ids = sorted(f"Acme:{i}" for i in range(203))
-        found = vectors.Index(ids, np.stack([same] * len(ids))).search(query)
-        self.assertEqual([sentence for sentence, _ in found], ids[:50])
+        best = same if same @ query > 0 else -same
+        found = vectors.Index(ids, np.stack([-best, best, best] * 67 + [best, -best])).search(query)
+        expected = [sentence for i, sentence in enumerate(ids[:201]) if i % 3]  # two groups of ties, mixed
+        self.assertEqual([sentence for sentence, _ in found], expected[:50])
         self.assertEqual(len({value for _, value in found}), 1)
 
     def test_ids_must_be_sorted_and_different(self) -> None:

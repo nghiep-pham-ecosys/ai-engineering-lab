@@ -207,7 +207,7 @@ jobs ran. Speeds are ranges over repeated runs.
 | Row B, same run in batches of 32 | 127 s, peak 1,703 MB: over the limit | not used |
 | Row B with saved vectors: 498 claims | 6.4 to 8.7 s, peak 456 MB | |
 | Row C: join the two run files | 0.14 s, peak 32 MB | |
-| pgvector check: load 5,240 vectors, search 498 claims in both | 12 to 13 s, peak 494 MB; Postgres container peak 136 MB with file cache | |
+| pgvector check: load 5,240 vectors, search 498 claims in both | 10 to 13 s, peak 498 MB; Postgres container peak 136 MB with file cache | |
 | Reranking, `ms-marco-MiniLM-L6-v2`, batches of 10 | 1,000 pairs: 95 to 115 per second, peak 412 MB | 50 pairs per claim: about 0.5 s; row D on the final set: 8 to 9 min; row E the same again |
 | Reranking, batches of 50 | 1,000 pairs: 56 to 77 per second, peak 1.8 to 2.8 GB | not used: slower and too large |
 
