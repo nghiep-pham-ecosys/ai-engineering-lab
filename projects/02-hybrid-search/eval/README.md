@@ -8,6 +8,8 @@ labelled and how it is scored. Written on 2026-12-28, before any vector, fusion 
 | File | What | State |
 |---|---|---|
 | `tasks.jsonl` | the 50 fixed tasks | here |
+| `tuning-questions.jsonl` | the 10 off-topic questions of the tuning set, in the same format | here |
+| `planted.json` | the 10 planted sentences of the [poisoned-document test](../spec.md#poisoned-document-test). They are false on purpose, and the claim in them is filled in at run time | here |
 | `results/` | one run file per ablation row: claim id, sentence ids and scores, with date, commit and model revisions | build issue 5 |
 | `cassettes/` | not used: no chat model is called | |
 
@@ -114,7 +116,8 @@ The first claims of the final set in the order of the split hash:
 | off-09 | How do I calculate the fatigue life of a titanium bolt? |
 | off-10 | What is the pot life of a two-part epoxy adhesive? |
 
-Ten other off-topic questions belong to the tuning set, because the BM25 pilot has seen them:
+Ten other off-topic questions belong to the tuning set, because the BM25 pilot has seen them (`tune-01` to `tune-10` in
+`tuning-questions.jsonl`):
 
 - What is the yield strength of a cold-rolled aluminium alloy after annealing?
 - Which solvent gives the highest yield in a Suzuki coupling reaction?
@@ -151,7 +154,8 @@ averages, not as 0 and not as 1. They test one thing: does the system say "no ev
   reranker score in rows D and E. Rows B and C have no refusal rule.
 - **Limit.** Sort the first-result scores of the `n` tuning claims with evidence from low to high. The limit is the
   score at position `floor(0.1 n)`, counted from 0. So about 90% of the claims with evidence still get an answer. The
-  limit is frozen before the final run.
+  limit is frozen before the final run. Frozen on 2026-12-28, with the errors on the tuning set:
+  [`spec.md`](../spec.md#the-frozen-reranker-and-refusal-limits).
 - **Report,** each with a Wilson 95% interval: the share refused of off-topic questions, of claims without evidence, and of
   claims with evidence (these are wrong refusals).
 

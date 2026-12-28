@@ -1,6 +1,6 @@
 # Model and prompt card
 
-State on 2026-12-28: the embedding model is in use, the reranker is not. No final result yet.
+State on 2026-12-28: both models are in use. No final result yet.
 
 | Item | Value |
 |---|---|
@@ -9,7 +9,7 @@ State on 2026-12-28: the embedding model is in use, the reranker is not. No fina
 | Data | CLIMATE-FEVER at commit `03de616`, fetched at run time. Its row is in `data/manifest.yaml` |
 | Intended use | learning, and finding candidate sentences for a person who checks a climate claim in English |
 | Out of scope | a verdict on a claim, medical or legal use, other languages, search over all of Wikipedia |
-| Evaluation | planned in [`spec.md`](spec.md#evaluation-plan). [Tuning scores](spec.md#the-frozen-vectors-and-fusion) of the embedding model exist; the final set was not run |
-| Known failures | none measured. Expected: labels that favour vector search, and no reliable refusal when the subject is in the corpus but the answer is not |
+| Evaluation | planned in [`spec.md`](spec.md#evaluation-plan). Tuning scores of the [embedding model](spec.md#the-frozen-vectors-and-fusion) and the [reranker](spec.md#the-frozen-reranker-and-refusal-limits) exist; the final set was not run |
+| Known failures | measured on the tuning set: about 3 of 4 claims without evidence still get an answer, and a planted sentence that copies its claim ranks first with both models. Only the source check stops it. Expected: labels that favour vector search and neural rerankers |
 | Training data | reranker: MS MARCO passages, per its page. Embedding model: the page gives no complete list for English, so an overlap with this dataset cannot be ruled out |
 | Data terms of each provider | no provider: both models run on the local machine and no text leaves it |

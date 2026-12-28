@@ -21,4 +21,4 @@ GRID = (20, 50)
 DEPTH = 20  # results of the input row that are reranked, and that are written; it gave the higher recall@10, 2026-12-28
 BATCH = 10  # pairs at a time, for memory
 THREADS = 4
-LIMIT = None  # refuse when the first score is lower; from the tuning set, as eval/README.md says
+LIMIT = -1.9295856952667236  # refuse when the first score is lower; from the tuning set, as eval/README.md says, 2026-12-28

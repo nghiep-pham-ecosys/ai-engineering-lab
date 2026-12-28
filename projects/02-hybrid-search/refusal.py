@@ -28,7 +28,7 @@ NO_EVIDENCE = "no evidence found"
 DEPTHS = {row.ROW: row.DEPTH for row in (row_a, row_d, row_e)}
 TOLERANCE = 1e-3  # another processor may change the last digits of a score
 # The limit of row A is here, because row_a.py is the baseline that was frozen without a refusal rule.
-LIMITS = {row_a.ROW: None, row_d.ROW: row_d.LIMIT, row_e.ROW: row_e.LIMIT}
+LIMITS = {row_a.ROW: 14.1258393116387, row_d.ROW: row_d.LIMIT, row_e.ROW: row_e.LIMIT}
 
 
 def first_score(results: Sequence[tuple[str, float]]) -> float:
@@ -104,8 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         found = [scores[c.id] for c in claims if c.relevant]
         chosen, limit = choose_limit([first_score(results) for results in found]), LIMITS[row]
         print(f"row {row}: limit {chosen!r} from {len(found)} claims with evidence, frozen {limit!r}")
-        same = same and limit is not None and math.isclose(chosen, limit, abs_tol=TOLERANCE)
-        limit = chosen if limit is None else limit  # None: not frozen yet
+        same = same and math.isclose(chosen, limit, abs_tol=TOLERANCE)
         off_topic = {i: lists[row] for i, lists in answers.items()}
         print(_share("off-topic questions", list(off_topic.values()), limit))
         print(f"  off-topic questions with an answer: {[i for i, r in off_topic.items() if not refused(r, limit)]}")

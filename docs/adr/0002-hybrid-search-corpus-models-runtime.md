@@ -69,6 +69,8 @@ questions, texts from company reports and no licence in the repository.
      `pgvector` Python package is not needed.
    - `tokenizers` brings `huggingface-hub` and its HTTP packages along. Nothing here uses them: the models are fetched with the
      standard library. All of them have open licences (MIT, BSD, Apache 2.0, and MPL 2.0 with MIT for `tqdm`).
+   - 2026-12-28, build issue 4: no new package. PyYAML 6.0.1 (MIT) was in the file already, as a dependency of
+     `huggingface-hub`. Now the source check reads `data/manifest.yaml` with it, so row A needs it too.
    - pgvector itself has the PostgreSQL licence. The image is pinned by digest in `infra/pgvector/compose.yaml`.
 
 ## Consequences

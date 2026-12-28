@@ -8,4 +8,4 @@ from . import row_a, row_d
 ROW = "E"
 INPUT = row_a.ROW
 DEPTH = row_d.DEPTH
-LIMIT = None  # refuse when the first score is lower; from the tuning set, as eval/README.md says
+LIMIT = -2.6062686443328857  # refuse when the first score is lower; from the tuning set, as eval/README.md says, 2026-12-28

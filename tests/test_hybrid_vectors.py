@@ -38,8 +38,8 @@ PREFIX = [WORDS.index(w) for w in "represent this sentence for searching relevan
 SOLAR, WIND, ACME, STOP = range(12, 16)
 
 
-def tokenizer() -> tokenizers.Tokenizer:
-    """The same parts as the tokenizer file of the model, with 16 words."""
+def tokenizer(pair_end: tuple = ()) -> tokenizers.Tokenizer:
+    """The same parts as the tokenizer file of the model, with 16 words. `pair_end` closes the template of a pair."""
     special = [
         {"id": i, "content": word, "single_word": False, "lstrip": False, "rstrip": False, "normalized": False}
         | {"special": True}
@@ -63,7 +63,7 @@ def tokenizer() -> tokenizers.Tokenizer:
         "post_processor": {
             "type": "TemplateProcessing",
             "single": single,
-            "pair": [*single, {"Sequence": {"id": "B", "type_id": 1}}],
+            "pair": [*single, {"Sequence": {"id": "B", "type_id": 1}}, *pair_end],
             "special_tokens": {w: {"id": w, "ids": [i], "tokens": [w]} for w, i in (("[CLS]", CLS), ("[SEP]", SEP))},
         },
         "decoder": None,
