@@ -326,3 +326,5 @@ Each line down to "decided before the first run" was written before any vector, 
     of its own claim.
   - *With the source check:* a file is accepted if one row of `data/manifest.yaml` has both its source and its SHA-256. The
     planted sentences come as 10 files, once with their made-up sources and once with the source of the dataset.
+- **2026-12-28, after the first run of row D (build issue 4):** the depth is 20. It follows from the rule above: recall@10 is
+  0.577 at depth 20 and 0.565 at depth 50. The refusal limits and the ranks of the planted sentences were not known yet.

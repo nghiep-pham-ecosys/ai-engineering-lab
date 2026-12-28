@@ -1,8 +1,8 @@
 """Rows D and E: the reranker on the first results of rows C and A, with the frozen settings of row_d.py and row_e.py.
 
 `python3 -m projects.02-hybrid-search.rerank RUN_C OUT` writes row D, and `rerank RUN_A OUT` writes row E.
-`python3 -m projects.02-hybrid-search.rerank RUN_C RUN_D --grid RUN_A` scores every depth that the spec allows, from the
-scores that are in RUN_D. No model runs, so each pair is scored once.
+With `--depth 50`, `rerank RUN_C RUN_D --grid RUN_A` then scores every depth that the spec allows, from the scores that are
+in RUN_D. No model runs, so each pair is scored once.
 """
 
 import argparse
@@ -52,17 +52,23 @@ def check_input(run: Run, commit: str) -> None:
         raise RunRefused(f"row {run.row} was made by the code of another commit: {run.commit}; make it again")
 
 
-def run_lines(run: Run, corpus: Corpus, date: str, commit: str, model: CrossEncoder) -> Iterator[str]:
+def run_lines(
+    run: Run, corpus: Corpus, date: str, commit: str, model: CrossEncoder, depth: int = row_d.DEPTH
+) -> Iterator[str]:
     """The lines of the run file. They hold ids and scores, never text or a label."""
     check_input(run, commit)
     row = ROWS[run.row]
     claims = corpus.claims_in(run.set)
     if run.results.keys() != {c.id for c in claims}:
         raise RunRefused(f"row {run.row} does not have the claims of the {run.set} set")
-    results = ((c.id, rerank(c.text, run.results[c.id], corpus.sentences, model, row.DEPTH)) for c in claims)
-    yield from runs.lines(
-        row.ROW, run.set, date, commit, run.models | {row_d.MODEL: row_d.REVISION}, row.DEPTH, results
-    )
+    results = ((c.id, rerank(c.text, run.results[c.id], corpus.sentences, model, depth)) for c in claims)
+    yield from runs.lines(row.ROW, run.set, date, commit, run.models | {row_d.MODEL: row_d.REVISION}, depth, results)
+
+
+def read_scores(path: Path) -> dict[str, list[tuple[str, float]]]:
+    """Claim id -> pairs of sentence id and score, from a run file that `read_run` has checked."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {row["claim_id"]: [(s, value) for s, value in row["results"]] for row in map(json.loads, lines[1:])}
 
 
 def grid_report(ranked: Run, reranked_path: Path, baseline: Run) -> str:
@@ -76,8 +82,7 @@ def grid_report(ranked: Run, reranked_path: Path, baseline: Run) -> str:
         raise RunRefused("the three runs were made by the code of different commits")
     if reranked.depth != max(row_d.GRID):
         raise RunRefused(f"the grid needs row {row_d.ROW} with depth {max(row_d.GRID)}, got depth {reranked.depth}")
-    lines = reranked_path.read_text(encoding="utf-8").splitlines()
-    scores = {row["claim_id"]: dict(row["results"]) for row in map(json.loads, lines[1:])}
+    scores = {claim: dict(found) for claim, found in read_scores(reranked_path).items()}
     if {claim: set(found) for claim, found in scores.items()} != {c: set(r) for c, r in ranked.results.items()}:
         raise RunRefused(f"row {row_d.ROW} was not made from this row {row_d.INPUT}")
     corpus = corpus_module.load()
@@ -100,6 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m projects.02-hybrid-search.rerank", description="Rerank a run file.")
     parser.add_argument("run", type=Path, help="row C, to make row D; or row A, to make row E")
     parser.add_argument("out", type=Path, help="the run file to write; with --grid, the row D to read")
+    parser.add_argument("--depth", type=int, default=row_d.DEPTH, choices=row_d.GRID, help="the default is the frozen one")
     parser.add_argument("--grid", type=Path, metavar="RUN_A", help="score every depth from row D and write no file")
     args = parser.parse_args(argv)
     try:
@@ -111,14 +117,14 @@ def main(argv: list[str] | None = None) -> int:
         commit, date = current_commit(), datetime.date.today().isoformat()
         check_input(run, commit)
         corpus, model = corpus_module.load(), CrossEncoder.load()
-        lines = list(run_lines(run, corpus, date, commit, model))
+        lines = list(run_lines(run, corpus, date, commit, model, args.depth))
         args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     except (RunRefused, RunFileError, ModelError, OSError, climate_fever.DatasetError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     row = ROWS[run.row]
     print(f"{model.pairs} pairs scored; cut at {row_d.MAX_TOKENS} tokens: {model.cut}")
-    print(f"row {row.ROW}, {run.set} set, depth {row.DEPTH}: {len(lines) - 1} claims written to {args.out}")
+    print(f"row {row.ROW}, {run.set} set, depth {args.depth}: {len(lines) - 1} claims written to {args.out}")
     return 0
 
 

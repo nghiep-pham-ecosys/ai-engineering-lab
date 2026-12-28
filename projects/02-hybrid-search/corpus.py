@@ -13,7 +13,10 @@ from pathlib import Path
 
 from data import climate_fever
 
+from . import sources
+
 TASKS = Path(__file__).resolve().parent / "eval/tasks.jsonl"
+SOURCE = "https://github.com/tdiggelm/climate-fever-dataset"  # as in data/manifest.yaml
 TASK_SOURCE = "climate-fever@03de616"
 RELEVANT_LABELS = ("SUPPORTS", "REFUTES")
 
@@ -79,9 +82,25 @@ def parse(content: bytes) -> Corpus:
     return Corpus(claims, sentences)
 
 
-def load() -> Corpus:
-    """The corpus from the local file. Raises `DatasetError` if the file is missing or not the pinned one."""
-    return parse(climate_fever.read())
+def load(added: Iterable[sources.Document] = ()) -> Corpus:
+    """The corpus from the local file, and from `added` files. Every index is built from this.
+
+    A file that data/manifest.yaml does not know is refused and named in the log (sources.py). An added file brings
+    sentences and never claims, because the two sets are fixed. Raises `DatasetError` if the dataset is missing or not the
+    pinned one.
+    """
+    dataset = sources.Document("climate-fever", SOURCE, climate_fever.read())
+    kept = sources.accepted([dataset, *added])
+    if dataset not in kept:
+        raise climate_fever.DatasetError("data/manifest.yaml has no row with the source and the SHA-256 of the dataset")
+    corpus = parse(dataset.content)
+    sentences = dict(corpus.sentences)
+    for document in kept[1:]:
+        new = parse(document.content).sentences
+        if clash := new.keys() & sentences.keys():
+            raise climate_fever.DatasetError(f"{document.name} has {len(clash)} sentence ids that are already there")
+        sentences.update(new)
+    return Corpus(corpus.claims, sentences)
 
 
 def split_hash(claim_id: str) -> int:
