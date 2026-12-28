@@ -1,0 +1,54 @@
+---
+number: 2
+name: hybrid-search
+status: active       # draft | active | shipped | stopped
+gate: G1             # last gate passed: G0 to G4
+autonomy: none       # what the system may do without a person: none | suggest | act with approval | act
+started: 2026-12-28
+finished:
+---
+
+# Hybrid search
+
+A person who checks climate claims needs the few sentences that support or refute a claim. This project finds them in a
+small set of Wikipedia sentences, and measures if vectors and a reranker find more of them than keyword search does.
+
+No search code is here yet. The plan is in [`spec.md`](spec.md) and the evaluation in [`eval/`](eval/README.md).
+
+## User and problem
+
+- **User:** a fact-checker or a science editor. The input is one claim in plain English. The output is 10 sentences,
+  each with its article title. The person reads them and decides. The system gives no verdict.
+- **Problem:** claims come from everyday speech and the evidence comes from an encyclopedia. The two often use
+  different words for the same thing. A sentence that is not in the list is evidence that the person never sees.
+
+## Why AI
+
+Keyword search (BM25) comes first. It is cheap, and every hit can be explained by the words that match.
+
+**Expectation, to be tested by the baseline run:** BM25 misses evidence that shares few words with the claim. Two kinds
+came up when we read misses in the tuning set:
+
+- another name for the same thing, such as "CO2" and "carbon dioxide";
+- the same idea in other words, such as dark weather stations and dark paved surfaces that absorb heat.
+
+The first kind needs no AI: one rewrite rule helps, so the baseline has that rule. The second kind is what vectors and a
+reranker should add. In a pilot on the tuning set (2026-12-28), the tuned BM25 found 45% of the known evidence in its
+first 10 results, and none of it for 122 of 347 claims. So there is room to improve. The pilot does not show that vectors
+fill that room. If they do not, the result of this project is "use BM25".
+
+## Learning objectives
+
+After this project, a reader can:
+
+1. Build a fair BM25 baseline: choose the tokeniser, `k1` and `b` on a tuning set, and say what each choice changed.
+2. Explain why two ranked lists are joined by rank and not by score, and measure what each part adds.
+3. Read a paired bootstrap interval, and say which differences a test set of a given size can show.
+4. Name the ways relevance labels mislead: sentences nobody judged, a biased pool, and annotators who disagree.
+5. Test what a planted document does to a search index, and stop it before it is indexed.
+
+## Run it
+
+Nothing to run yet. The commands come with the build issues listed in [`spec.md`](spec.md#build-issues).
+
+## Result

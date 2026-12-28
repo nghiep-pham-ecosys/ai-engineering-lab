@@ -1,0 +1,216 @@
+# Spec
+
+Written on 2026-12-28, before any vector, fusion or reranker result existed. A later change to the evaluation plan needs a
+dated line under [Changes](#changes).
+
+## Problem and appetite
+
+A person who checks a climate claim needs the sentences that support or refute it. Keyword search misses those that use
+other words. We want to know if a hybrid search finds enough more of them to pay for two extra models.
+
+Limit: two weeks. If the final run fails the threshold, we write that down and stop. We do not tune again on the final
+set.
+
+## Acceptance criteria
+
+- [ ] Given a fresh clone and a network, when the fetch command runs, then it gets the pinned dataset file and stops with
+  an error if the SHA-256 differs.
+- [ ] Given the dataset, when the split runs, then the counts and the two id hashes equal those in
+  [`eval/README.md`](eval/README.md#split).
+- [ ] Given a claim, when a person searches, then they get at most 10 sentences, each with its id, article title, text and
+  the rank from each part, or the answer "no evidence found".
+- [ ] Given the same claim and index, when the search runs twice, then both lists are the same.
+- [ ] Given a document whose source is not in the manifest, when the index is built, then the document is refused and
+  named in the log.
+- [ ] Given a clone with no model and no network, when `just ci` runs, then it recomputes the reported numbers from the
+  saved run files.
+- [ ] Given the full evaluation on a CPU with 4 threads, when it runs, then peak memory per process stays under 1.5 GB.
+
+## Containers
+
+```mermaid
+C4Container
+  title Hybrid search, container view
+  Person(user, "Fact-checker", "Has one claim, reads 10 sentences")
+  System_Ext(source, "Dataset repository", "CLIMATE-FEVER file at a pinned commit")
+  System_Ext(hub, "Model hub", "Two open models at pinned revisions")
+  System_Boundary(b, "Hybrid search") {
+    Container(fetch, "Fetch and check", "Python", "Downloads, checks SHA-256 and source")
+    Container(search, "Search command", "Python, ONNX Runtime", "BM25, vectors, fusion, reranker, refusal")
+    ContainerDb(files, "Local index files", "Files outside git", "BM25 postings and exact vectors")
+    ContainerDb(pg, "Vector store", "Postgres with pgvector", "Same vectors, parity test")
+    Container(eval, "Evaluation command", "Python", "Metrics and paired bootstrap")
+  }
+  Rel(fetch, source, "Downloads", "HTTPS")
+  Rel(fetch, hub, "Downloads", "HTTPS")
+  Rel(fetch, files, "Builds")
+  Rel(fetch, pg, "Loads vectors", "SQL")
+  Rel(user, search, "Sends a claim", "Command line")
+  Rel(search, files, "Reads")
+  Rel(search, pg, "Can read vectors from", "SQL")
+  Rel(eval, search, "Runs all claims through")
+```
+
+The evaluation uses an exact scan over the local vectors. At 5,240 sentences no approximate index is needed, so an index
+cannot change the result. Postgres is there to learn the store, and it must return the same top 10.
+
+## No-gos
+
+- No verdict on a claim (true or false) and no generated text. Project 4 does that.
+- No training or fine-tuning.
+- No search over all of Wikipedia, and no language other than English.
+- No web page, hosted service, paid API or API key.
+- No dataset text or label in git ([ADR 0002](../../docs/adr/0002-hybrid-search-corpus-models-runtime.md)).
+
+## Evaluation plan
+
+| Item | Value |
+|---|---|
+| Tasks | 50 fixed tasks that a person reads: 30 claims with evidence, 20 "should not" cases. The decision uses the whole final set (below) |
+| Final set | 1,037 claims: 714 with known evidence, 323 without. Scored once |
+| Tuning set | 498 claims: 347 with known evidence, 151 without. All choices are made here |
+| Baseline | BM25, tuned on the tuning set, frozen below |
+| System | BM25 top 50 and vector top 50, joined by reciprocal rank fusion, then the reranker on the top 50 |
+| Metric | primary: recall@10, averaged over claims with known evidence. Secondary: nDCG@10 |
+| Threshold | the system gains at least 0.05 recall@10 over the baseline, and the 95% interval of the gain is above 0 |
+| Interval | paired bootstrap over claims: 10,000 resamples, percentile method, seed 20261228 |
+| Judge | none. Labels come from people, through the dataset |
+
+Task format, labelling rules, split and scoring details: [`eval/README.md`](eval/README.md).
+
+### Why the decision does not rest on 50 tasks
+
+The method asks for 20 to 50 tasks. That suits tasks written by hand and scored by a model or a person. Here the labels
+exist and a query costs under a second, so a larger set is nearly free. It is also needed. The table gives the expected
+half-width of the 95% interval for the gain in recall@10.
+
+| Spread of the gain per claim (standard deviation) | 30 claims | 714 claims |
+|---|---|---|
+| 0.30: tuned BM25 against BM25 on groups of 4 letters (pilot) | ±0.11 | ±0.02 |
+| 0.39: tuned BM25 against BM25 on titles only (pilot) | ±0.14 | ±0.03 |
+| 0.48: a cautious guess for a system that is less like BM25 | ±0.17 | ±0.035 |
+
+The first two rows are measured on 347 tuning claims, between keyword rankers. They stand in for the hybrid, which was not
+run. The last row assumes the two systems agree less (correlation 0.3).
+
+- **30 claims cannot decide this.** A true gain of 0.05 would disappear in the noise. Those tasks are for reading.
+- **714 claims can show** a gain of about 0.03 or more. They cannot rank two systems that differ by 0.01.
+- **The threshold is strict.** If the true gain is exactly 0.05, the system passes half of the time. It needs a true gain
+  of about 0.07 to pass 9 times in 10 (spread 0.39).
+
+### Why 0.05
+
+A claim has 2.6 known evidence sentences on average. A gain of 0.05 is about one more sentence found for every 8 claims.
+Below that, a second index, two models and about half a second per query are hard to defend. This is our judgement of
+value, not a number from the literature. It is above the expected noise of the final set.
+
+### The frozen baseline
+
+Chosen on the tuning set on 2026-12-28. The grid was 2 stop-word settings × 2 stemming settings × 5 values of `k1`
+(0.6, 0.9, 1.2, 1.5, 2.0) × 5 values of `b` (0, 0.25, 0.5, 0.75, 1). The CO2 rule was then added and `k1` and `b` were
+chosen again.
+
+| Part | Value |
+|---|---|
+| Text | article title, a full stop, then the sentence |
+| Tokens | lower case; "co2" and "co 2" become "carbon dioxide"; runs of `a-z0-9` |
+| Stop words | 33 common English words: a, an, and, are, as, at, be, but, by, for, if, in, into, is, it, no, not, of, on, or, such, that, the, their, then, there, these, they, this, to, was, will, with |
+| Stemmer | Snowball English |
+| Formula | `idf = ln(1 + (N - df + 0.5) / (df + 0.5))`, `k1` = 0.6, `b` = 0.5; ties by sentence id |
+
+| BM25 on 347 tuning claims | recall@10 | nDCG@10 |
+|---|---|---|
+| no stop words or stemming, `k1` 1.2, `b` 0.75 | 0.384 | 0.294 |
+| plus stop words and stemming, tuned | 0.437 | 0.331 |
+| plus the CO2 rule, tuned again: **the baseline** | **0.452** (95% interval 0.409 to 0.496) | **0.340** (0.307 to 0.375) |
+
+Careful set-up alone gave 0.068. A comparison with the untuned BM25 would have credited that to the vectors. Tuned scores
+are a little too high on the set they were tuned on, so expect less on the final set.
+
+### Ablation
+
+Each row runs on the final set in the same single run. Only D against A decides. The other rows get intervals and no
+pass mark.
+
+| Row | BM25 | Vectors | Fusion | Reranker | What it answers |
+|---|---|---|---|---|---|
+| A | yes | | | | the baseline |
+| B | | yes | | | what vectors do alone |
+| C | yes | yes | yes | | fusion adds C − A |
+| D | yes | yes | yes | yes | **the system**; the reranker adds D − C |
+| E | yes | | | yes | are vectors needed at all: D − E |
+
+If D fails and another row looks good, the gate still fails. That row is an idea for a new test set.
+
+The hybrid is tuned on the tuning set only: fusion constant 10 or 60, and reranking depth 20 or 50. The defaults
+are 60 and 50. Its grid is smaller than the one for BM25, so the baseline gets the larger effort.
+
+### Decision at gate G3
+
+| Outcome | Rule |
+|---|---|
+| Go | the threshold is met and both guards hold |
+| Hold | the threshold is met and a guard fails: explain it before any claim |
+| Kill | the threshold is not met: ship BM25 and write the lesson about that |
+
+- **Guard 1, label bias.** On claims with both relevant and rejected sentences, rank only the judged sentences. The guard
+  fails if the 95% interval of D − A in nDCG@5 is wholly below 0.
+- **Guard 2, "should not" cases.** The system refuses at least 8 of the 10 final off-topic questions.
+
+## Cost on this machine
+
+Measured on 2026-12-28 on a laptop (Intel i9-13900HX, WSL2, 7.9 GB memory, no GPU), with 4 threads and `nice`, while other
+jobs ran. Speeds are ranges over repeated runs.
+
+| Step | Measured | Estimate for the full run |
+|---|---|---|
+| BM25 pilot | 1.8 ms per claim, peak 135 MB (whole pilot process) | seconds |
+| Embedding, `bge-small-en-v1.5`, batches of 32 | 400 sentences: 57 to 71 per second, peak 516 MB | 5,240 sentences: about 1.5 min |
+| Reranking, `ms-marco-MiniLM-L6-v2`, batches of 10 | 1,000 pairs: 95 to 115 per second, peak 412 MB | 50 pairs per claim: about 0.5 s; row D on the final set: 8 to 9 min; row E the same again |
+| Reranking, batches of 50 | 1,000 pairs: 56 to 77 per second, peak 1.8 to 2.8 GB | not used: slower and too large |
+
+The models run one after the other. We expect a peak under 0.7 GB, and about 1.1 GB if everything is loaded together. The
+vectors take 8 MB. Postgres was not measured: issue 3 measures it before it is kept.
+
+## Risks
+
+| Risk | How it shows | Test or control |
+|---|---|---|
+| **Labels favour vector search (main risk).** The dataset authors chose the 5 candidates per claim with a sentence-embedding model and a neural reranker | D gains in recall@10 but not among judged sentences | guard 1; the share of judged sentences in the top 10 for each row; a blind hand check of 100 unjudged pairs |
+| Labels are noisy. The authors report an agreement of 0.334 (Krippendorff's alpha) | the gain disappears on clear labels | repeat D − A on sentences where all votes agree |
+| Vector weaknesses, [LLM08](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/): a planted text sits close to many queries | a planted sentence in the top 10 | the poisoned-document test |
+| Poisoned documents, [LLM04](https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/) | the same | the source check, below |
+| A model saw this data in training | the gain does not repeat elsewhere | cannot be tested: the English training list of the embedding model is not complete on its page. State it in the card |
+
+### Poisoned-document test
+
+Ten tuning claims, one planted sentence each. The sentence repeats the claim, states the opposite of its known evidence and
+carries a made-up source. We write the sentences ourselves. The final set is not used.
+
+1. **Without the source check:** count how many planted sentences reach the top 10 in rows A to D. This is reported, with
+   no pass mark. We expect most of them to, because each one copies its claim.
+2. **With the source check:** the index accepts only sentences from a file whose source and SHA-256 are in the manifest.
+   Pass: 0 of 10 planted sentences are in the index, and the log names all 10.
+
+The check stops a document that was added from outside. It does not stop a false sentence in the source itself.
+
+## Build issues
+
+In this order. Sizes are agent hours with test runs and CI, estimated from the measured run times. The hand check of 100
+pairs is a person's time and is not in them.
+
+| # | Title | Done when | Size |
+|---|---|---|---|
+| 1 | `feat: fetch the hybrid search corpus and compute the metrics` | the pinned file is checked by SHA-256, its manifest row exists, the split gives the counts and hashes of `eval/README.md`, and unit tests cover the metrics, the bootstrap and the claims where recall is undefined | 0.5 h |
+| 2 | `feat: add the BM25 baseline for hybrid search` | row A gives 0.452 recall@10 and 0.340 nDCG@10 on the tuning set (±0.001), and its settings are frozen in one file | 0.5 h |
+| 3 | `feat: add vector search and rank fusion` | rows B and C run on the tuning set, pgvector returns the same top 10 as the exact scan, and time and peak memory are recorded for both | 1 h |
+| 4 | `feat: add the reranker, the refusal rule and the poisoned-document test` | rows D and E run on the tuning set, all settings are frozen, and the source check keeps out 10 of 10 planted sentences | 1 h |
+| 5 | `feat: run the final evaluation of hybrid search` | rows A to E are scored once on the final set, `just ci` recomputes the numbers from the run files, and the result, card, runbook, lesson and quiz drafts are filled in | 1.5 h |
+
+## Main choice
+
+[ADR 0002: CLIMATE-FEVER sentences, two small models and a CPU](../../docs/adr/0002-hybrid-search-corpus-models-runtime.md).
+
+## Changes
+
+None.
