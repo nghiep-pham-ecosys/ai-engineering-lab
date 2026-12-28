@@ -16,6 +16,8 @@ mise install   # just, gitleaks and actionlint at the pinned versions (.mise.tom
 just ci        # unit tests, workflow lint and secret scan, the same as CI
 ```
 
+The tests need Python 3.12 with PyYAML 6 (`python3 -m pip install pyyaml==6.0.1`, or your system package).
+
 ## Layout
 
 | Path | What |
@@ -29,7 +31,7 @@ just ci        # unit tests, workflow lint and secret scan, the same as CI
 | `data/` | small open data files and their manifest |
 | `infra/` | local services as Docker Compose files |
 | `docs/adr/` | decisions made while building |
-| `tests/` | unit tests (`unittest`, stdlib only) |
+| `tests/` | unit tests (`unittest`; PyYAML for the data manifest) |
 | `.copier-answers.yml` | answers for `copier update` from `tmpl-project`; do not edit by hand |
 
 ## Contributing
