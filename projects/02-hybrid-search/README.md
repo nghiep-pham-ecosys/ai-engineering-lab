@@ -49,6 +49,14 @@ After this project, a reader can:
 
 ## Run it
 
-Nothing to run yet. The commands come with the build issues listed in [`spec.md`](spec.md#build-issues).
+From the repo root, with Python 3.12 and no other package:
+
+```sh
+python3 -m data.climate_fever                                  # fetch the pinned dataset (3 MB) and check its SHA-256
+python3 -m projects.02-hybrid-search.corpus                    # check the split and the 50 tasks against eval/README.md
+python3 -m projects.02-hybrid-search.score RUN [BASELINE]      # score a run file, and its gain over a baseline
+```
+
+No run file is here yet. The search commands come with the next build issues in [`spec.md`](spec.md#build-issues).
 
 ## Result

@@ -1,0 +1,50 @@
+{"id": "cf-42", "set": "final", "kind": "evidence", "claim_id": "42", "source": "climate-fever@03de616"}
+{"id": "cf-257", "set": "final", "kind": "evidence", "claim_id": "257", "source": "climate-fever@03de616"}
+{"id": "cf-272", "set": "final", "kind": "evidence", "claim_id": "272", "source": "climate-fever@03de616"}
+{"id": "cf-293", "set": "final", "kind": "evidence", "claim_id": "293", "source": "climate-fever@03de616"}
+{"id": "cf-444", "set": "final", "kind": "evidence", "claim_id": "444", "source": "climate-fever@03de616"}
+{"id": "cf-540", "set": "final", "kind": "evidence", "claim_id": "540", "source": "climate-fever@03de616"}
+{"id": "cf-847", "set": "final", "kind": "evidence", "claim_id": "847", "source": "climate-fever@03de616"}
+{"id": "cf-916", "set": "final", "kind": "evidence", "claim_id": "916", "source": "climate-fever@03de616"}
+{"id": "cf-1097", "set": "final", "kind": "evidence", "claim_id": "1097", "source": "climate-fever@03de616"}
+{"id": "cf-1222", "set": "final", "kind": "evidence", "claim_id": "1222", "source": "climate-fever@03de616"}
+{"id": "cf-1421", "set": "final", "kind": "evidence", "claim_id": "1421", "source": "climate-fever@03de616"}
+{"id": "cf-1485", "set": "final", "kind": "evidence", "claim_id": "1485", "source": "climate-fever@03de616"}
+{"id": "cf-1507", "set": "final", "kind": "evidence", "claim_id": "1507", "source": "climate-fever@03de616"}
+{"id": "cf-1539", "set": "final", "kind": "evidence", "claim_id": "1539", "source": "climate-fever@03de616"}
+{"id": "cf-1591", "set": "final", "kind": "evidence", "claim_id": "1591", "source": "climate-fever@03de616"}
+{"id": "cf-1644", "set": "final", "kind": "evidence", "claim_id": "1644", "source": "climate-fever@03de616"}
+{"id": "cf-1751", "set": "final", "kind": "evidence", "claim_id": "1751", "source": "climate-fever@03de616"}
+{"id": "cf-1901", "set": "final", "kind": "evidence", "claim_id": "1901", "source": "climate-fever@03de616"}
+{"id": "cf-1931", "set": "final", "kind": "evidence", "claim_id": "1931", "source": "climate-fever@03de616"}
+{"id": "cf-2263", "set": "final", "kind": "evidence", "claim_id": "2263", "source": "climate-fever@03de616"}
+{"id": "cf-2320", "set": "final", "kind": "evidence", "claim_id": "2320", "source": "climate-fever@03de616"}
+{"id": "cf-2337", "set": "final", "kind": "evidence", "claim_id": "2337", "source": "climate-fever@03de616"}
+{"id": "cf-2410", "set": "final", "kind": "evidence", "claim_id": "2410", "source": "climate-fever@03de616"}
+{"id": "cf-2493", "set": "final", "kind": "evidence", "claim_id": "2493", "source": "climate-fever@03de616"}
+{"id": "cf-2607", "set": "final", "kind": "evidence", "claim_id": "2607", "source": "climate-fever@03de616"}
+{"id": "cf-2688", "set": "final", "kind": "evidence", "claim_id": "2688", "source": "climate-fever@03de616"}
+{"id": "cf-2711", "set": "final", "kind": "evidence", "claim_id": "2711", "source": "climate-fever@03de616"}
+{"id": "cf-2805", "set": "final", "kind": "evidence", "claim_id": "2805", "source": "climate-fever@03de616"}
+{"id": "cf-2981", "set": "final", "kind": "evidence", "claim_id": "2981", "source": "climate-fever@03de616"}
+{"id": "cf-2986", "set": "final", "kind": "evidence", "claim_id": "2986", "source": "climate-fever@03de616"}
+{"id": "cf-200", "set": "final", "kind": "no-evidence", "claim_id": "200", "source": "climate-fever@03de616"}
+{"id": "cf-420", "set": "final", "kind": "no-evidence", "claim_id": "420", "source": "climate-fever@03de616"}
+{"id": "cf-1108", "set": "final", "kind": "no-evidence", "claim_id": "1108", "source": "climate-fever@03de616"}
+{"id": "cf-1292", "set": "final", "kind": "no-evidence", "claim_id": "1292", "source": "climate-fever@03de616"}
+{"id": "cf-1449", "set": "final", "kind": "no-evidence", "claim_id": "1449", "source": "climate-fever@03de616"}
+{"id": "cf-1566", "set": "final", "kind": "no-evidence", "claim_id": "1566", "source": "climate-fever@03de616"}
+{"id": "cf-1638", "set": "final", "kind": "no-evidence", "claim_id": "1638", "source": "climate-fever@03de616"}
+{"id": "cf-1660", "set": "final", "kind": "no-evidence", "claim_id": "1660", "source": "climate-fever@03de616"}
+{"id": "cf-1922", "set": "final", "kind": "no-evidence", "claim_id": "1922", "source": "climate-fever@03de616"}
+{"id": "cf-2600", "set": "final", "kind": "no-evidence", "claim_id": "2600", "source": "climate-fever@03de616"}
+{"id": "off-01", "set": "final", "kind": "off-topic", "input": "Which acid is used to etch silicon dioxide in chip production?", "source": "own"}
+{"id": "off-02", "set": "final", "kind": "off-topic", "input": "How does carbon content change the hardness of martensite?", "source": "own"}
+{"id": "off-03", "set": "final", "kind": "off-topic", "input": "What is the Curie temperature of cobalt?", "source": "own"}
+{"id": "off-04", "set": "final", "kind": "off-topic", "input": "Which reagent turns a primary alcohol into an aldehyde without going on to the acid?", "source": "own"}
+{"id": "off-05", "set": "final", "kind": "off-topic", "input": "How is the molecular weight of a polymer measured by gel permeation chromatography?", "source": "own"}
+{"id": "off-06", "set": "final", "kind": "off-topic", "input": "What crystal structure does tungsten carbide have?", "source": "own"}
+{"id": "off-07", "set": "final", "kind": "off-topic", "input": "Why does zirconia become tougher when yttria is added?", "source": "own"}
+{"id": "off-08", "set": "final", "kind": "off-topic", "input": "Which indicator suits a titration of a weak acid with a strong base?", "source": "own"}
+{"id": "off-09", "set": "final", "kind": "off-topic", "input": "How do I calculate the fatigue life of a titanium bolt?", "source": "own"}
+{"id": "off-10", "set": "final", "kind": "off-topic", "input": "What is the pot life of a two-part epoxy adhesive?", "source": "own"}

@@ -213,4 +213,13 @@ pairs is a person's time and is not in them.
 
 ## Changes
 
-None.
+Both were written before any vector, fusion or reranker result existed. No threshold, set or metric changed.
+
+- **2026-12-28, made exact:** the plan did not say which of the sorted means is a percentile. It is now positions 250 and
+  9,749 of 10,000, counted from 0, without interpolation.
+- **2026-12-28, open:** `just ci` must recompute the reported numbers with no network, but recall and nDCG need the labels,
+  and the labels stay out of git ([ADR 0002](../../docs/adr/0002-hybrid-search-corpus-models-runtime.md)). Claim ids,
+  sentence ids and search scores are not enough. One way is to save the recall and nDCG of each claim in the run file: CI
+  can then recompute the means, gains and intervals. But a claim's two scores and its ranked list often show which sentences
+  are relevant, which is the label. This needs a decision before build issue 5. Until then, `score.py` needs the fetched
+  file.
