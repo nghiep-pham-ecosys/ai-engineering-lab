@@ -1,0 +1,30 @@
+{
+  "request_sha256": "14109666b5bf5344363c097e917e4b6ef13efd26bb19a5cb77e28420651863b0",
+  "recorded": {
+    "date": "2026-12-28",
+    "server": "http://localhost:11434/v1",
+    "model_digest": "4ff64a7f502a08b7616edb8ca0a79eb1853fc363d842b7df4b46915d11a3fb09"
+  },
+  "request": {
+    "model": "qwen2.5-coder:0.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "In one sentence: what is the band gap of a semiconductor?"
+      }
+    ],
+    "max_tokens": 120,
+    "temperature": 0.0,
+    "seed": 0
+  },
+  "response": {
+    "text": "The band gap of a semiconductor is the difference between the maximum and minimum energy levels in its electronic structure.",
+    "finish_reason": "stop",
+    "model": "qwen2.5-coder:0.5b",
+    "usage": {
+      "prompt_tokens": 42,
+      "completion_tokens": 22,
+      "total_tokens": 64
+    }
+  }
+}
