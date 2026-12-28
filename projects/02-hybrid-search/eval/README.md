@@ -7,11 +7,27 @@ labelled and how it is scored. Written on 2026-12-28, before any vector, fusion 
 
 | File | What | State |
 |---|---|---|
-| `tasks.jsonl` | the 50 fixed tasks | build issue 1 |
+| `tasks.jsonl` | the 50 fixed tasks | here |
 | `results/` | one run file per ablation row: claim id, sentence ids and scores, with date, commit and model revisions | build issue 5 |
 | `cassettes/` | not used: no chat model is called | |
 
 The run files play the part of cassettes. CI reads them and recomputes every number, with no model and no network.
+How CI gets the labels for that is [not decided yet](../spec.md#changes).
+
+### Run files
+
+One JSON object per line. The first line describes the run. Each other line is one claim of the set, with or without
+evidence, with its results from best to worst as pairs of sentence id and score. This example is made up:
+
+```json
+{"row": "D", "set": "tuning", "date": "2026-12-28", "commit": "<40 hex digits>", "dataset_sha256": "<64 hex digits>", "models": {"example-model": "<revision>"}, "depth": 50}
+{"claim_id": "1", "results": [["Example article:3", 7.25], ["Example article:12", 7.25], ["Other article:1", 0.5]]}
+```
+
+- `depth` is the number of results asked for, at least 10. A list can be shorter, or empty.
+- `models` is empty for row A and names each model with its revision for the other rows.
+- Equal scores are in the order of the sentence id, compared as text. So the same scores always give the same list.
+- `score.py` stops if a field, a claim or the order is wrong, or if a sentence is not in the corpus.
 
 ## Source
 
@@ -123,7 +139,7 @@ For a claim with a set of relevant sentences `R`, and the first 10 results:
 
 **Interval of a difference.** For each claim, take the score of row D minus the score of row A. Draw 714 claims with
 replacement and take the mean. Do this 10,000 times with seed 20261228. The interval runs from the 2.5th to the 97.5th
-percentile. The pairing removes the part that is due to easy and hard claims. The interval covers the choice of claims. It
+percentile: sort the 10,000 means and take positions 250 and 9,749, counted from 0, so 250 are left out on each side. The pairing removes the part that is due to easy and hard claims. The interval covers the choice of claims. It
 does not cover label errors or another corpus.
 
 ### "Should not" cases
