@@ -1,8 +1,8 @@
 """The frozen settings of row B, vector search. This is the only place that holds them.
 
-The prefix, the pooling, the normalisation and the longest input come from the model's page and its config files at the
-pinned revision. None of them was tuned (spec.md, "The frozen vectors and fusion"). tests/test_hybrid_vectors.py compares
-them with that table.
+The prefix and the longest input come from the model's page and its config files at the pinned revision. So do two steps in
+embedding.py: it takes the vector of the first token and scales it to length 1. None of this was tuned.
+tests/test_hybrid_vectors.py compares the settings with the table in spec.md, "The frozen vectors and fusion".
 """
 
 from . import row_a
@@ -16,8 +16,6 @@ FILES = {
     "tokenizer.json": ("d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66", 711_396),
 }
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "  # claims only, never sentences
-POOLING = "first token"  # the vector of [CLS] in the last layer
-NORMALISED = True  # to length 1, so the inner product is the cosine
 MAX_TOKENS = 512  # with [CLS], [SEP] and the prefix; the rest of the text is cut
 DIMENSIONS = 384
 TEXT = row_a.TEXT  # a sentence is embedded with its title, the text that BM25 reads

@@ -61,6 +61,15 @@ questions, texts from company reports and no licence in the repository.
    - 2026-12-28, build issue 2: `requirements.txt` holds `snowballstemmer` 3.2.1, the first of the four. The tests of row A
      need it, so the CI workflow installs that file with `--require-hashes`. `just ci` still installs nothing: without the
      package, those tests fail and name the install command. Build issue 3 decides if CI also installs the packages it adds.
+   - 2026-12-28, build issue 3: **CI installs the whole file.** The tests then run the real `tokenizers` and `numpy`, so they fix
+     the prefix, the longest input and the order of ties, and they break when an update changes an interface. It is still
+     one file and one command. The price is about 200 MB of installed packages. CI gets no model, dataset or database.
+   - The Postgres driver is `psycopg` 3.3.11 (LGPL-3.0-only). It is the usual driver for Postgres, and its binary package needs
+     no compiler. The package is installed unchanged and no file of it is in this repo. Vectors go in as text, so the
+     `pgvector` Python package is not needed.
+   - `tokenizers` brings `huggingface-hub` and its HTTP packages along. Nothing here uses them: the models are fetched with the
+     standard library. All of them have open licences (MIT, BSD, Apache 2.0, and MPL 2.0 with MIT for `tqdm`).
+   - pgvector itself has the PostgreSQL licence. The image is pinned by digest in `infra/pgvector/compose.yaml`.
 
 ## Consequences
 
