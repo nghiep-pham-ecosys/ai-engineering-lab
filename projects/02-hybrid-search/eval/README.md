@@ -172,15 +172,16 @@ up this harder problem.
 
 | Check | How |
 |---|---|
-| Judged sentences only | for claims with both relevant and rejected sentences (644 in the final set): rank their 5 judged sentences and compute nDCG@5. On the 303 such tuning claims BM25 gives 0.774 and a random order 0.743, so this check has little room and is a guard, not a goal |
+| Judged sentences only | for claims with both relevant and rejected sentences (644 in the final set): rank their 5 judged sentences and compute nDCG@5. On the 303 such tuning claims BM25 gives 0.774 and a random order 0.744, so this check has little room and is a guard, not a goal |
 | Clear labels only | count a sentence as relevant only if all its votes agree; leave out claims with none |
 | Judged share | how many of the top 10 have a label, per row |
 | Reading | read the 50 tasks for rows A and D after the final run, and sort the misses by cause |
 
 ## The pilot
 
-Run on 2026-12-28 on the tuning set, with BM25 only. The script was a throwaway and is not in the repo; build issue 2
-must repeat its numbers.
+Run on 2026-12-28 on the tuning set, with BM25 only. The script was a throwaway and is not in the repo. Build
+issue 2 repeated its numbers on the same day with [`bm25.py`](../bm25.py). One was corrected, see
+[Changes](../spec.md#changes).
 
 | Results read | 5 | 10 | 20 | 50 | 100 |
 |---|---|---|---|---|---|

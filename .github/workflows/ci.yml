@@ -36,6 +36,8 @@ jobs:
           python-version: "3.12"
       - name: Install PyYAML for the data manifest check
         run: python3 -m pip install --disable-pip-version-check pyyaml==6.0.1
+      - name: Install the pinned stemmer for the row A tests of project 2
+        run: python3 -m pip install --disable-pip-version-check --require-hashes -r projects/02-hybrid-search/requirements.txt
       - name: Run unit tests
         run: python3 -m unittest discover -v -s tests -p 'test_*.py'
 
