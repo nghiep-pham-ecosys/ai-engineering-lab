@@ -299,3 +299,30 @@ Each line down to "decided before the first run" was written before any vector, 
     [the table](#the-frozen-vectors-and-fusion).
   - *pgvector:* the same top 10 in the same order as the exact scan for all 498 tuning claims. There was no tie to explain:
     the smallest step between two neighbours in the exact top 11 is 2.6e-06. Postgres 18.7 with pgvector 0.8.7, no index.
+- **2026-12-28, decided before the first run (build issue 4):** no reranker score, no refusal limit of rows D and E and no
+  rank of a planted sentence existed when this was written. The settings are in [`row_d.py`](row_d.py) and
+  [`row_e.py`](row_e.py).
+  - *Pair:* the claim first, then the sentence, as on the model's page. The claim is unchanged: no prefix and no CO2 rule. The
+    sentence has its title in front, as in rows A and B.
+  - *Longest input:* 512 tokens for the pair, with 3 special tokens. The longer of the two texts is cut first, as in the
+    model's example code. We count the pairs that are cut.
+  - *Score:* the one number that the model gives, unchanged. Equal scores go by sentence id. The results that are not
+    reranked are dropped, so a list has as many results as the depth.
+  - *How the depth is chosen:* the higher recall@10 of row D on the tuning set, 20 or 50. If both are equal to 3 decimals,
+    the default 50 stays. Row E takes the depth of row D and is not used to choose, so D − E is about the vectors only. Each
+    pair is scored once, at depth 50. The first 20 results are scored in the same batches as at depth 20.
+  - *How the refusal limit is chosen:* as in [`eval/README.md`](eval/README.md#should-not-cases), apart for rows A, D and E,
+    each from its own first scores. With 347 claims, the limit is the score at position 34, counted from 0. A score equal to
+    the limit is answered. An empty list is refused, and counts as the lowest score. The limit is not rounded. The off-topic
+    questions and the claims without evidence have no say in it: they are only counted afterwards.
+  - *Off-topic questions:* the 10 of the tuning set go through the same steps as a claim, with the same query prefix in row B.
+  - *Planted sentences, which claims:* the first 10 tuning claims in the order of the split hash whose relevant sentences are
+    all `SUPPORTS` or all `REFUTES`. A claim with both has no opposite.
+  - *Planted sentences, text:* we write a frame for each, with a made-up source and a gap for the claim. The claim is filled in
+    from the dataset at run time, so git holds no dataset text. If the evidence supports the claim, the frame says that the
+    claim is false. If the evidence refutes it, the frame says that it is true. Every frame has both forms, so the file does
+    not show the label.
+  - *Without the source check:* all 10 are in the index at the same time. We count a planted sentence if it is in the top 10
+    of its own claim.
+  - *With the source check:* a file is accepted if one row of `data/manifest.yaml` has both its source and its SHA-256. The
+    planted sentences come as 10 files, once with their made-up sources and once with the source of the dataset.
