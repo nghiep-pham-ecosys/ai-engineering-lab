@@ -1,7 +1,11 @@
-"""Project 2: row A. The small examples are synthetic and computed by hand; only RealFileTest needs the dataset."""
+"""Project 2: row A. The small examples are synthetic and computed by hand; only RealFileTest needs the dataset.
+
+The tests need the pinned stemmer. Without it they fail, and the error names the install command.
+"""
 
 import contextlib
 import importlib
+import importlib.metadata
 import io
 import json
 import os
@@ -19,7 +23,6 @@ corpus = importlib.import_module("projects.02-hybrid-search.corpus")
 metrics = importlib.import_module("projects.02-hybrid-search.metrics")
 row_a = importlib.import_module("projects.02-hybrid-search.row_a")
 score = importlib.import_module("projects.02-hybrid-search.score")
-stemmer = importlib.import_module("projects.02-hybrid-search.stemmer")
 
 PROJECT = Path(bm25.__file__).parent
 SPEC = (PROJECT / "spec.md").read_text(encoding="utf-8")
@@ -47,17 +50,54 @@ class FrozenSettingsTest(unittest.TestCase):
                 "Tokens": 'lower case; "co2" and "co 2" become "carbon dioxide"; '
                 f"runs of `{row_a.TOKEN_CHARACTERS}`",
                 "Stop words": f"{len(row_a.STOP_WORDS)} common English words: {', '.join(sorted(row_a.STOP_WORDS))}",
-                "Stemmer": row_a.STEMMER,
+                "Stemmer": f"Snowball English {row_a.STEMMER_VERSION}",
                 "Formula": "`idf = ln(1 + (N - df + 0.5) / (df + 0.5))`, "
                 f"`k1` = {row_a.K1}, `b` = {row_a.B}; ties by sentence id",
             },
         )
         self.assertEqual(row_a.REWRITES, {"co2": "carbon dioxide", "co 2": "carbon dioxide"})
         self.assertEqual(row_a.TEXT.format(article="Acme", sentence="It rains."), "Acme. It rains.")
-        self.assertEqual(row_a.STEMMER, stemmer.NAME)
 
     def test_depth_is_what_the_system_reads_from_bm25(self) -> None:
         self.assertIn(f"| System | BM25 top {row_a.DEPTH} and vector top", SPEC)
+
+
+class StemmerTest(unittest.TestCase):
+    def setUp(self) -> None:
+        bm25._stemmer.cache_clear()
+        self.addCleanup(bm25._stemmer.cache_clear)
+
+    def test_requirements_pin_the_frozen_version_with_hashes(self) -> None:
+        for name in ("requirements.in", "requirements.txt"):
+            text = (PROJECT / name).read_text(encoding="utf-8")
+            self.assertEqual(re.findall(r"^snowballstemmer==([\w.]+)", text, re.M), [row_a.STEMMER_VERSION], name)
+        self.assertRegex(text, r"--hash=sha256:[0-9a-f]{64}")
+        self.assertIn(f"\n{bm25.INSTALL}\n", (PROJECT / "README.md").read_text(encoding="utf-8"))
+
+    def test_stems_of_this_version(self) -> None:
+        # Version 2.2.0 gives "geologist" and "univers" for the first two, version 3.0.1 gives "intern" for the third.
+        words = "geologist university international emissions warming dying news"
+        self.assertEqual(bm25.tokens(words), "geolog universiti internat emiss warm die news".split())
+
+    def test_missing_or_other_version_stops_with_the_install_command(self) -> None:
+        missing = importlib.metadata.PackageNotFoundError("snowballstemmer")
+        for message, version in {
+            "it is not installed": {"side_effect": missing},
+            "2.2.0 is installed": {"return_value": "2.2.0"},
+        }.items():
+            bm25._stemmer.cache_clear()
+            with self.subTest(message), mock.patch.object(importlib.metadata, "version", **version):
+                with self.assertRaisesRegex(bm25.StemmerError, f"{message}.*{re.escape(bm25.INSTALL)}"):
+                    bm25.tokens("solar")
+                printed = io.StringIO()
+                with (
+                    mock.patch.object(bm25.corpus_module, "load") as load,
+                    mock.patch.object(bm25, "current_commit", return_value="c" * 40),
+                    contextlib.redirect_stderr(printed),
+                ):
+                    self.assertEqual(bm25.main(["unused.jsonl"]), 1)
+                load.assert_not_called()
+                self.assertIn(bm25.INSTALL, printed.getvalue())
 
 
 class TokensTest(unittest.TestCase):

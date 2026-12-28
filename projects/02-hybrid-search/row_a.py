@@ -18,4 +18,4 @@ STOP_WORDS = frozenset(
     "a an and are as at be but by for if in into is it no not of on or such that the their then there these they this "
     "to was will with".split()
 )
-STEMMER = "Snowball English 3.2.1"  # the version matters: 2.2.0 gives other stems
+STEMMER_VERSION = "3.2.1"  # the English stemmer of the package snowballstemmer; 2.2.0 gives other stems

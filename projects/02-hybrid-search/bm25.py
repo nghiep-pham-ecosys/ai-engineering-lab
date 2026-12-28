@@ -1,4 +1,5 @@
-"""Row A: BM25 keyword search with the frozen settings of row_a.py. Stdlib only.
+"""Row A: BM25 keyword search with the frozen settings of row_a.py. It needs one package, pinned in
+requirements.txt: snowballstemmer.
 
 `python3 -m projects.02-hybrid-search.bm25 OUT` searches every claim of the tuning set and writes a run file, in the
 format of eval/README.md. The final set is refused: build issue 5 scores it once, for all rows together.
@@ -6,20 +7,21 @@ format of eval/README.md. The final set is refused: build issue 5 scores it once
 
 import argparse
 import datetime
+import importlib.metadata
 import json
 import math
 import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from functools import lru_cache
 from pathlib import Path
 
 from data import climate_fever
 
 from . import corpus as corpus_module
-from . import row_a, stemmer
+from . import row_a
 from .corpus import Corpus, Sentence
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,17 +29,38 @@ _TOKEN = re.compile(f"[{row_a.TOKEN_CHARACTERS}]+")
 _REWRITE = re.compile(
     f"(?<![{row_a.TOKEN_CHARACTERS}])({'|'.join(map(re.escape, row_a.REWRITES))})(?![{row_a.TOKEN_CHARACTERS}])"
 )
-_stem = lru_cache(maxsize=None)(stemmer.stem)  # the corpus repeats its words
+INSTALL = "python3 -m pip install --require-hashes -r projects/02-hybrid-search/requirements.txt"
 
 
 class RunRefused(Exception):
     """This run is not allowed, or its commit cannot be named."""
 
 
+class StemmerError(Exception):
+    """The pinned stemmer is missing, or another version is installed."""
+
+
+@lru_cache(maxsize=None)
+def _stemmer() -> Callable[[str], str]:
+    """The stemmer of the pinned package. Another version gives other stems, so it would be another baseline."""
+    try:
+        version = importlib.metadata.version("snowballstemmer")
+    except importlib.metadata.PackageNotFoundError:
+        version = None
+    if version != row_a.STEMMER_VERSION:
+        found = f"{version} is installed" if version else "it is not installed"
+        raise StemmerError(f"row A needs snowballstemmer {row_a.STEMMER_VERSION}, but {found}. Run: {INSTALL}")
+    # Not snowballstemmer.stemmer("english"): that function can hand over to another package, PyStemmer.
+    from snowballstemmer.english_stemmer import EnglishStemmer
+
+    return lru_cache(maxsize=None)(EnglishStemmer().stemWord)  # the corpus repeats its words
+
+
 def tokens(text: str) -> list[str]:
     """Lower case, the CO2 rewrite, runs of a-z0-9, stop words out, then the stemmer."""
     text = _REWRITE.sub(lambda match: row_a.REWRITES[match[0]], text.lower())
-    return [_stem(word) for word in _TOKEN.findall(text) if word not in row_a.STOP_WORDS]
+    stem = _stemmer()
+    return [stem(word) for word in _TOKEN.findall(text) if word not in row_a.STOP_WORDS]
 
 
 class Index:
@@ -120,10 +143,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         refuse_final(args.set)  # before anything is read
+        _stemmer()
         commit = current_commit()
         lines = list(run_lines(corpus_module.load(), args.set, datetime.date.today().isoformat(), commit))
         args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    except (RunRefused, OSError, climate_fever.DatasetError) as error:
+    except (RunRefused, StemmerError, OSError, climate_fever.DatasetError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     print(f"row {row_a.ROW}, {args.set} set: {len(lines) - 1} claims written to {args.out}")

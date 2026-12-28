@@ -230,7 +230,8 @@ All were written before any vector, fusion or reranker result existed. No thresh
     without a hit and the limit of 14.13. Counting it once gives 0.457 and 0.344, but 120 and 13.59. We saw that and kept the
     pilot's reading: the baseline was frozen before, and the difference is far below the threshold of 0.05.
   - *Stemmer version.* Version 3.2.1 is now in the table. Version 3.0.1 gives the same scores to 4 decimals. Version 2.2.0
-    gives 0.451 and 0.340. The stemmer is our own stdlib code, so row A needs no package.
+    gives 0.451 and 0.340. The stemmer is the package `snowballstemmer`, pinned with its hashes in
+    [`requirements.txt`](requirements.txt). Another version stops the command and the tests.
   - *Part of the score per word:* `idf · tf · (k1 + 1) / (tf + k1 · (1 - b + b · length / average length))`.
   - *Order:* the CO2 rule, then stop words, then the stemmer. The CO2 rule changes whole words only, so "taco 2" stays. The
     pilot's scores are the same if it also changes parts of words.

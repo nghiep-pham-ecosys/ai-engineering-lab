@@ -50,7 +50,15 @@ After this project, a reader can:
 
 ## Run it
 
-From the repo root, with Python 3.12 and no other package:
+From the repo root, with Python 3.12. Row A needs one package, the stemmer. Install it in a virtual environment:
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m pip install --require-hashes -r projects/02-hybrid-search/requirements.txt
+```
+
+Row A stops if the package is missing or has another version, and so do its tests in `just ci`.
+For `just ci`, follow the [quick start](../../README.md#quick-start): it also needs PyYAML. Then:
 
 ```sh
 python3 -m data.climate_fever                                  # fetch the pinned dataset (3 MB) and check its SHA-256
@@ -61,7 +69,7 @@ python3 -m projects.02-hybrid-search.score RUN [BASELINE]      # score a run fil
 
 Row A is BM25 with the frozen settings of [`row_a.py`](row_a.py). Its command names the commit in the run file, so it stops
 if the code has changes that are not committed. It refuses the final set, which is scored once, in build issue 5.
-Measured on 2026-12-28 on the laptop of the spec, three runs: 1.2 s and a peak of 39 MB for the whole command.
+Measured on 2026-12-28 on the laptop of the spec, three runs: 0.9 s and a peak of 43 MB for the whole command.
 
 **Run files are not in git yet.** A run file holds claim ids, sentence ids and our scores, which
 [ADR 0002](../../docs/adr/0002-hybrid-search-corpus-models-runtime.md) allows. A run of row A does not depend on the labels, so

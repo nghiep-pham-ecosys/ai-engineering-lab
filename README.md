@@ -13,10 +13,13 @@ replay recorded answers and keep a token budget. No project is built yet.
 
 ```sh
 mise install   # just, gitleaks and actionlint at the pinned versions (.mise.toml)
+python3 -m venv .venv && . .venv/bin/activate   # Python 3.12
+python3 -m pip install pyyaml==6.0.1
+python3 -m pip install --require-hashes -r projects/02-hybrid-search/requirements.txt
 just ci        # unit tests, workflow lint and secret scan, the same as CI
 ```
 
-The tests need Python 3.12 with PyYAML 6 (`python3 -m pip install pyyaml==6.0.1`, or your system package).
+The tests need the two packages: PyYAML for the data manifest, and the pinned stemmer of project 2.
 
 ## Layout
 
@@ -31,7 +34,7 @@ The tests need Python 3.12 with PyYAML 6 (`python3 -m pip install pyyaml==6.0.1`
 | `data/` | small open data files and their manifest |
 | `infra/` | local services as Docker Compose files |
 | `docs/adr/` | decisions made while building |
-| `tests/` | unit tests (`unittest`; PyYAML for the data manifest) |
+| `tests/` | unit tests (`unittest`; PyYAML for the data manifest, the stemmer for project 2) |
 | `.copier-answers.yml` | answers for `copier update` from `tmpl-project`; do not edit by hand |
 
 ## Contributing
