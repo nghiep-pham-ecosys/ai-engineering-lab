@@ -58,6 +58,8 @@ questions, texts from company reports and no licence in the repository.
      results from run files.
    - Project 2 needs four: `numpy` (BSD-3-Clause and others), `onnxruntime` (MIT), `tokenizers` (Apache 2.0) and
      `snowballstemmer` (BSD-3-Clause). A Postgres driver is chosen in build issue 3. PyTorch is not needed.
+   - 2026-12-28, build issue 2: `snowballstemmer` is not needed either. The stemmer is stdlib code in the project, checked
+     against that package, so CI can test row A. Three packages are left.
 
 ## Consequences
 

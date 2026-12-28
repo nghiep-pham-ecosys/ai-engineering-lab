@@ -115,14 +115,14 @@ chosen again.
 | Text | article title, a full stop, then the sentence |
 | Tokens | lower case; "co2" and "co 2" become "carbon dioxide"; runs of `a-z0-9` |
 | Stop words | 33 common English words: a, an, and, are, as, at, be, but, by, for, if, in, into, is, it, no, not, of, on, or, such, that, the, their, then, there, these, they, this, to, was, will, with |
-| Stemmer | Snowball English |
+| Stemmer | Snowball English 3.2.1 |
 | Formula | `idf = ln(1 + (N - df + 0.5) / (df + 0.5))`, `k1` = 0.6, `b` = 0.5; ties by sentence id |
 
 | BM25 on 347 tuning claims | recall@10 | nDCG@10 |
 |---|---|---|
 | no stop words or stemming, `k1` 1.2, `b` 0.75 | 0.384 | 0.294 |
 | plus stop words and stemming, tuned | 0.437 | 0.331 |
-| plus the CO2 rule, tuned again: **the baseline** | **0.452** (95% interval 0.409 to 0.496) | **0.340** (0.307 to 0.375) |
+| plus the CO2 rule, tuned again: **the baseline** | **0.452** (95% interval 0.410 to 0.495) | **0.340** (0.306 to 0.375) |
 
 Careful set-up alone gave 0.068. A comparison with the untuned BM25 would have credited that to the vectors. Tuned scores
 are a little too high on the set they were tuned on, so expect less on the final set.
@@ -213,7 +213,7 @@ pairs is a person's time and is not in them.
 
 ## Changes
 
-Both were written before any vector, fusion or reranker result existed. No threshold, set or metric changed.
+All were written before any vector, fusion or reranker result existed. No threshold, set or metric changed.
 
 - **2026-12-28, made exact:** the plan did not say which of the sorted means is a percentile. It is now positions 250 and
   9,749 of 10,000, counted from 0, without interpolation.
@@ -223,3 +223,19 @@ Both were written before any vector, fusion or reranker result existed. No thres
   can then recompute the means, gains and intervals. But a claim's two scores and its ranked list often show which sentences
   are relevant, which is the label. This needs a decision before build issue 5. Until then, `score.py` needs the fetched
   file.
+- **2026-12-28, made exact (build issue 2):** row A repeats the pilot, with 0.452 recall@10 and 0.340 nDCG@10. But the table
+  of the frozen baseline did not settle these points. The settings are in [`row_a.py`](row_a.py), the rest in
+  [`bm25.py`](bm25.py).
+  - *A query word that is there twice counts twice.* This is the reading that repeats the pilot, down to the 122 claims
+    without a hit and the limit of 14.13. Counting it once gives 0.457 and 0.344, but 120 and 13.59. We saw that and kept the
+    pilot's reading: the baseline was frozen before, and the difference is far below the threshold of 0.05.
+  - *Stemmer version.* Version 3.2.1 is now in the table. Version 3.0.1 gives the same scores to 4 decimals. Version 2.2.0
+    gives 0.451 and 0.340. The stemmer is our own stdlib code, so row A needs no package.
+  - *Part of the score per word:* `idf · tf · (k1 + 1) / (tf + k1 · (1 - b + b · length / average length))`.
+  - *Order:* the CO2 rule, then stop words, then the stemmer. The CO2 rule changes whole words only, so "taco 2" stays. The
+    pilot's scores are the same if it also changes parts of words.
+  - *A sentence without tokens* is never found, but counts in `N` and in the average length.
+- **2026-12-28, corrected:** in [`eval/README.md`](eval/README.md#other-checks), a random order of the judged sentences gives
+  an nDCG@5 of 0.744, not 0.743. The new value is exact: the mean over all 120 orders of each claim.
+- **2026-12-28, corrected:** the two intervals of the baseline in [the table](#the-frozen-baseline) now come from `score.py`,
+  with the percentile rule above. They were 0.409 to 0.496 and 0.307 to 0.375. The scores did not change.

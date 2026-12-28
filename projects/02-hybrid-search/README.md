@@ -13,7 +13,8 @@ finished:
 A person who checks climate claims needs the few sentences that support or refute a claim. This project finds them in a
 small set of Wikipedia sentences, and measures if vectors and a reranker find more of them than keyword search does.
 
-No search code is here yet. The plan is in [`spec.md`](spec.md) and the evaluation in [`eval/`](eval/README.md).
+The keyword baseline (row A) is here. Vectors, fusion and the reranker are not. The plan is in
+[`spec.md`](spec.md) and the evaluation in [`eval/`](eval/README.md).
 
 ## User and problem
 
@@ -54,9 +55,17 @@ From the repo root, with Python 3.12 and no other package:
 ```sh
 python3 -m data.climate_fever                                  # fetch the pinned dataset (3 MB) and check its SHA-256
 python3 -m projects.02-hybrid-search.corpus                    # check the split and the 50 tasks against eval/README.md
+python3 -m projects.02-hybrid-search.bm25 /tmp/row-a.jsonl     # row A: search the 498 tuning claims, write a run file
 python3 -m projects.02-hybrid-search.score RUN [BASELINE]      # score a run file, and its gain over a baseline
 ```
 
-No run file is here yet. The search commands come with the next build issues in [`spec.md`](spec.md#build-issues).
+Row A is BM25 with the frozen settings of [`row_a.py`](row_a.py). Its command names the commit in the run file, so it stops
+if the code has changes that are not committed. It refuses the final set, which is scored once, in build issue 5.
+Measured on 2026-12-28 on the laptop of the spec, three runs: 1.2 s and a peak of 39 MB for the whole command.
+
+**Run files are not in git yet.** A run file holds claim ids, sentence ids and our scores, which
+[ADR 0002](../../docs/adr/0002-hybrid-search-corpus-models-runtime.md) allows. A run of row A does not depend on the labels, so
+it shows none. But this one can be made again in seconds, and CI cannot score it without the labels. The run files of the
+final set are committed in build issue 5 ([`spec.md`](spec.md#build-issues)).
 
 ## Result
