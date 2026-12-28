@@ -7,5 +7,5 @@ from . import row_a
 
 ROW = "C"
 GRID = (10, 60)
-CONSTANT = 60  # the default of the spec, until the grid has run
+CONSTANT = 10  # the higher recall@10 of row C on the tuning set, 2026-12-28
 DEPTH = row_a.DEPTH  # results per claim that are read from each list, and that are written

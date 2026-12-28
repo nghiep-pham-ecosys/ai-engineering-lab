@@ -22,5 +22,5 @@ MAX_TOKENS = 512  # with [CLS], [SEP] and the prefix; the rest of the text is cu
 DIMENSIONS = 384
 TEXT = row_a.TEXT  # a sentence is embedded with its title, the text that BM25 reads
 DEPTH = row_a.DEPTH
-BATCH = 32  # sentences at a time; claims go one by one, as in real use
+BATCH = 8  # sentences at a time, for memory: 32 needs 1.7 GB. Claims go one by one, as in real use
 THREADS = 4

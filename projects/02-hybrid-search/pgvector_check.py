@@ -4,6 +4,7 @@
 searches every tuning claim in both. There is no vector index, so Postgres reads every row too. Nothing is scored here.
 """
 
+import itertools
 import sys
 
 import numpy as np
@@ -59,12 +60,14 @@ def main() -> int:
         embedder = Embedder.load()
         index, _, _ = load_index(corpus, embedder)
         claims = corpus.claims_in("tuning")
-        different = []
+        different, steps = [], []
         with psycopg.connect(DSN) as connection:
             load(connection, index)
             for claim in claims:
                 query = embedder.claim(claim.text)
-                exact = [sentence for sentence, _ in index.search(query, K)]
+                best = index.search(query, K + 1)  # one more, so a tie at the cut is seen too
+                steps += [high - low for (_, high), (_, low) in itertools.pairwise(best)]
+                exact = [sentence for sentence, _ in best[:K]]
                 found = [sentence for sentence, _ in search(connection, query)]
                 if found != exact:
                     different.append((claim.id, set(found) == set(exact), largest_gap(index, query, exact, found)))
@@ -74,6 +77,7 @@ def main() -> int:
     for claim_id, same_set, gap in different:
         kind = "another order" if same_set else "other sentences"
         print(f"claim {claim_id}: {kind}, exact scores at most {gap:.1e} apart")
+    print(f"smallest step between neighbours in the exact top {K + 1}: {min(steps):.1e}")
     print(f"same top {K} in the same order: {len(claims) - len(different)} of {len(claims)} tuning claims")
     return 1 if different else 0
 
