@@ -6,7 +6,8 @@ Status: **active** · Area: `lab` · Part of the [`nghiep-pham-ecosys`](https://
 
 Eleven small projects, one at a time: search, RAG that can refuse, graphs, MCP, memory, agent teams, durable workflows,
 evaluation, safety and routing. Each one ships with a baseline, a measured result and a lesson. The list and the order
-are in [`projects/`](projects/README.md). The repo is new: the frame is here, no project is built yet.
+are in [`projects/`](projects/README.md). The frame is here, and [`core/`](core/README.md) can call a model,
+replay recorded answers and keep a token budget. No project is built yet.
 
 ## Quick start
 
@@ -23,7 +24,7 @@ just ci        # unit tests, workflow lint and secret scan, the same as CI
 | `CLAUDE.md` | agent notes; the workspace rules in `ecosys` apply |
 | `.github/workflows/` | `ci` (jobs `test`, `gitleaks`, `actionlint`, aggregate `ci-result`) and `pr-title` |
 | `projects/` | one folder per project, in build order; `_template/` is the start of each one |
-| `core/` | code that two or more projects share |
+| `core/` | code that two or more projects share: chat client, cassette replay, token limiter |
 | `checks/` | repo checks that CI runs |
 | `data/` | small open data files and their manifest |
 | `infra/` | local services as Docker Compose files |
