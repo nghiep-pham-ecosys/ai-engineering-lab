@@ -270,10 +270,10 @@ jobs ran. Speeds are ranges over repeated runs.
 | Row C: join the two run files | 0.14 s, peak 32 MB | |
 | pgvector check: load 5,240 vectors, search 498 claims in both | 10 to 13 s, peak 498 MB; Postgres container peak 136 MB with file cache | |
 | Row D, first run at depth 50: 24,900 pairs | 199 s (125 pairs per second), peak 626 MB | not used: depth 20 is frozen |
-| Row D at the frozen depth 20: 9,960 pairs | 83 s, peak 619 MB | final set, 20,740 pairs: about 3 to 4 min |
-| Row E, the same | 108 s, peak 619 MB | the same again |
-| Refusal check: three run files, 10 questions through all rows | 6 s, peak 680 MB | |
-| Poisoned-document test | 5 s, peak 702 MB | |
+| Row D at the frozen depth 20: 9,960 pairs | 83 and 117 s, peak 619 MB | final set, 20,740 pairs: about 3 to 4 min |
+| Row E, the same | 104 and 108 s, peak 619 MB | the same again |
+| Refusal check: three run files, 10 questions through all rows | 5 to 6 s, peak 680 MB | |
+| Poisoned-document test | 5 to 7 s, peak 702 MB | |
 | Reranking, `ms-marco-MiniLM-L6-v2`, batches of 10 | 1,000 pairs: 95 to 115 per second, peak 412 MB | 50 pairs per claim: about 0.5 s; row D on the final set: 8 to 9 min; row E the same again |
 | Reranking, batches of 50 | 1,000 pairs: 56 to 77 per second, peak 1.8 to 2.8 GB | not used: slower and too large |
 
@@ -409,10 +409,11 @@ Each line down to "decided before the first run" was written before any vector, 
   0.577 at depth 20 and 0.565 at depth 50. The refusal limits and the ranks of the planted sentences were not known yet.
 - **2026-12-28, after the other runs (build issue 4):** the limits follow from the rule above and are in
   [the table](#the-frozen-reranker-and-refusal-limits), with all digits. The limit of row A is the 14.13 of the pilot. The
-  command `refusal` allows a difference of 0.001 when it works them out again, because another processor may change the last digits
-  of a score. The system itself uses the frozen numbers.
+  command `refusal` allows a difference of 0.001 when it works them out again, because another processor may change the last
+  digits of a score. The system itself uses the frozen numbers. A second run of all five rows gave the same run files, digit
+  by digit.
 - **2026-12-28, made exact (build issue 4):** the source check is in `corpus.load`, the one place where files turn into
   sentences, so every row has it. An added file brings sentences and never claims. It may not reuse the id of a sentence that
   is there.
-- **2026-12-28, open:** the acceptance criterion in which a person searches for one claim (10 sentences or "no evidence found") has no
-  build issue. The parts exist: `pipeline.search` and `refusal.answer`. The command for a person does not.
+- **2026-12-28, open:** the acceptance criterion in which a person searches for one claim (10 sentences or "no
+  evidence found") has no build issue. The parts exist: `pipeline.search` and `refusal.answer`. The command for a person does not.

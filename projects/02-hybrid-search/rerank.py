@@ -110,7 +110,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         run = read_run(args.run)
-        refuse_final(run.set)  # before anything else is read
         if args.grid:
             print(grid_report(run, args.out, read_run(args.grid)))
             return 0

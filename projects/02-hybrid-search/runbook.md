@@ -32,7 +32,7 @@ frozen one. `poison` stops with an error if a planted sentence is in the index.
 
 - **Memory:** row B peaks at 741 MB in batches of 8 (2026-12-28). Rows D and E peak at 0.62 GB in batches
   of 10. The refusal check and the poisoned-document test load both models and peak at 0.7 GB. Check `free -m` first and keep 1.5 GB free.
-- **Time:** 68 to 78 s to embed the corpus and about 0.2 s per claim to rerank 20 sentences, with 4 CPU threads: 1.5 to 2 min
-  for row D on the tuning set, and the same for row E.
+- **Time:** 68 to 78 s to embed the corpus and about 0.2 s per claim to rerank 20 sentences, with 4 CPU
+  threads: 1.5 to 2 min for row D on the tuning set, and the same for row E.
 - **Network:** needed once, to fetch the dataset and the models. After that a provider outage has no effect.
 - **Rate limits:** none, because no API is called.
